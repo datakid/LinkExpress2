@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-mode="dark" data-pigment="lapis">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e4fae">
+<meta name="description" content="LinkExpress, a bilingual keyboard launcher with live previews.">
+<title>LinkExpress</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&family=Reem+Kufi:wght@400..700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/boot.js"></script>
+<script src="js/icons.js" defer></script>
+<script src="js/field.js" defer></script>
+<script src="js/app.js" defer></script>
+</head>
+<body>
+<canvas id="field" aria-hidden="true"></canvas>
+
+<main class="shell">
+  <section class="panel" id="panel" aria-label="Launcher">
+    <div class="search">
+      <span class="search-icon" data-icon="search" data-size="20"></span>
+      <input id="search" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="true" aria-controls="list" aria-autocomplete="list">
+      <button class="clear" id="clear" type="button" data-icon="x" data-size="15" hidden></button>
+    </div>
+    <div class="groups" id="groups" role="group"></div>
+    <div class="scroll" id="scroll">
+      <div class="list" id="list" role="listbox">
+        <div class="pill" id="pill" aria-hidden="true"></div>
+        <div id="rows" role="presentation"></div>
+      </div>
+      <div class="empty" id="empty" role="status" hidden></div>
+    </div>
+    <footer class="bar">
+      <span class="brand" id="brand">LinkExpress</span>
+      <button class="icon-btn lang" id="lang" type="button"></button>
+      <button class="icon-btn" id="mode" type="button"></button>
+      <button class="actions-btn" id="actions" type="button" aria-haspopup="dialog" aria-expanded="false"><span id="actions-label"></span><kbd id="actions-key"></kbd></button>
+    </footer>
+    <div class="menu" id="menu" role="dialog" hidden>
+      <div class="menu-list" id="menu-list" role="listbox"></div>
+      <input class="menu-search" id="menu-search" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="menu-list">
+    </div>
+  </section>
+
+  <section class="stage" id="stage" aria-label="Preview">
+    <header class="head">
+      <div class="title" id="title">
+        <h1><span id="name"></span><small id="other"></small></h1>
+        <p id="desc"></p>
+      </div>
+      <div class="head-actions">
+        <button class="ink-btn" id="pin" type="button"></button>
+        <button class="ink-btn" id="copy" type="button"></button>
+        <a class="open" id="open" target="_blank" rel="noopener" href="#"><span id="open-label"></span><kbd>↵</kbd></a>
+      </div>
+    </header>
+    <div class="sheet" id="sheet">
+      <div class="sheet-bar">
+        <div class="tabs" id="tabs" role="group"></div>
+        <span class="url" id="url" dir="ltr"></span>
+        <div class="tools">
+          <button class="icon-btn" id="view" type="button"></button>
+          <button class="icon-btn" id="reload" type="button"></button>
+          <button class="icon-btn" id="wide" type="button"></button>
+        </div>
+        <i class="progress"></i>
+      </div>
+      <div class="frames" id="frames">
+        <div class="waiting" id="waiting">
+          <span class="waiting-icon" id="waiting-icon"></span>
+          <p id="waiting-text" role="status"></p>
+          <a class="open" id="waiting-open" target="_blank" rel="noopener" href="#" hidden></a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
