@@ -3,10 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1e4fae">
+<meta name="theme-color" content="#1b44c8">
 <meta name="description" content="LinkExpress, a bilingual keyboard launcher with live previews.">
 <title>LinkExpress</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&family=Reem+Kufi:wght@400..700&display=swap">
@@ -22,7 +23,7 @@
 <main class="shell">
   <section class="panel" id="panel" aria-label="Launcher">
     <div class="search">
-      <span class="search-icon" data-icon="search" data-size="20"></span>
+      <span class="search-mark" data-mark></span>
       <input id="search" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="true" aria-controls="list" aria-autocomplete="list">
       <button class="clear" id="clear" type="button" data-icon="x" data-size="15" hidden></button>
     </div>
@@ -48,10 +49,8 @@
 
   <section class="stage" id="stage" aria-label="Preview">
     <header class="head">
-      <div class="title" id="title">
-        <h1><span id="name"></span><small id="other"></small></h1>
-        <p id="desc"></p>
-      </div>
+      <h1 class="title" id="title"><span id="name"></span></h1>
+      <p class="about"><b id="other" dir="auto"></b><span id="desc"></span></p>
       <div class="head-actions">
         <button class="ink-btn" id="pin" type="button"></button>
         <button class="ink-btn" id="copy" type="button"></button>
@@ -71,7 +70,7 @@
       </div>
       <div class="frames" id="frames">
         <div class="waiting" id="waiting">
-          <span class="waiting-icon" id="waiting-icon"></span>
+          <span class="waiting-mark" data-mark></span>
           <p id="waiting-text" role="status"></p>
           <a class="open" id="waiting-open" target="_blank" rel="noopener" href="#" hidden></a>
         </div>

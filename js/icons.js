@@ -84,5 +84,7 @@ window.LX_TOOL_ICONS = {
 
 window.LX_GROUP_ICONS = { practice: 'target', play: 'gamepad' };
 
+window.LX_MARK = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" aria-hidden="true"><path pathLength="1" d="M12 14V31H42A11 11 0 0 0 42 9C32 9 26 18 23 31" stroke-width="7"/><path pathLength="1" d="M32 31V64" stroke-width="11"/></svg>';
+
 window.LX_ICON = (name, size = 18, width = 1.7) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${window.LX_ICONS[name] || window.LX_ICONS.grid}</svg>`;

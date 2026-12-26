@@ -6,8 +6,9 @@ void main(){ gl_Position = vec4(p, 0.0, 1.0); }`;
   const FRAG = `#version 300 es
 precision highp float;
 uniform vec2 r;
+uniform vec2 c;
+uniform float dir;
 uniform float t;
-uniform float side;
 uniform vec3 a0, a1, a2, b0, b1, b2;
 out vec4 o;
 
@@ -16,53 +17,42 @@ float hash(vec2 p){
   q += dot(q, q.yzx + 33.33);
   return fract((q.x + q.y) * q.z);
 }
-float noise(vec2 p){
-  vec2 i = floor(p), f = fract(p);
-  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+float depth(float i){
+  return 0.34 + 0.5 * hash(vec2(i, 7.0));
 }
-float lane(vec2 p){
-  return p.y + 0.34 * sin(p.x * 0.85 + 0.6) + 0.6 * noise(p * vec2(0.65, 0.5) + 3.0);
-}
-float height(vec2 p){
-  float v = lane(p);
-  float h = noise(vec2(p.x * 0.34, v * 2.1)) * 0.62;
-  h += noise(vec2(p.x * 0.55 + 9.0, v * 6.5)) * 0.24;
-  float wet = 0.35 + noise(p * 1.1 + 20.0);
-  h += (noise(vec2(p.x * 0.8, v * 34.0)) * 0.085 + noise(vec2(p.x * 1.5 + 4.0, v * 84.0)) * 0.036) * wet;
-  return h;
-}
-vec3 tint(vec3 deep, vec3 mid, vec3 lite, float s){
-  return s < 0.6 ? mix(deep, mid, s / 0.6) : mix(mid, lite, (s - 0.6) * 1.1);
+vec3 tint(vec3 deep, vec3 mid, vec3 lite, float shade, float glow){
+  return mix(mix(mid, deep, shade), lite, glow);
 }
 void main(){
-  vec2 p = gl_FragCoord.xy / r.y * 2.1;
-  float e = 3.2 / r.y;
-  float h = height(p);
-  vec2 g = vec2(height(p + vec2(e, 0)) - h, height(p + vec2(0, e)) - h) / e;
-  vec3 n = normalize(vec3(-g * 0.19, 1.0));
-  vec3 l = normalize(vec3(-0.45, 0.75, 0.62));
-  float d = dot(n, l);
-  float s = clamp(0.54 + (d - 0.58) * 0.95 + (h - 0.48) * 0.5, 0.0, 1.0);
-  float gloss = pow(max(dot(n, normalize(l + vec3(0, 0, 1))), 0.0), 40.0);
-  float x = gl_FragCoord.x / r.x;
-  x = side > 0.0 ? 1.0 - x : x;
-  float v = lane(p);
-  float edge = x + noise(vec2(v * 3.0, 1.0)) * 0.22 + noise(vec2(v * 30.0, 7.0)) * 0.09;
-  float front = t * 1.42 - 0.06;
-  float m = smoothstep(edge - 0.012, edge + 0.012, front);
-  vec3 c = mix(tint(a0, a1, a2, s), tint(b0, b1, b2, s), m);
-  float ridge = exp(-pow((front - edge - 0.018) / 0.02, 2.0)) * step(0.001, t) * step(t, 0.999);
-  c += (mix(a2, b2, m) - c) * (gloss * 0.07 + ridge * 0.45);
-  c += (hash(gl_FragCoord.xy) - 0.5) * 0.022;
-  o = vec4(c, 1.0);
+  vec2 q = vec2((gl_FragCoord.x - c.x) * dir, gl_FragCoord.y - c.y) / r.y;
+  float x = max(q.x, 0.0);
+  float w = atan(q.y, x + 0.3) * 6.2 + x * 1.15 + 40.0;
+  float i = floor(w), f = w - i;
+  float e = min(0.5, fwidth(w) * 1.5);
+  float turn = smoothstep(1.0 - e, 1.0, f);
+  float shade = mix(depth(i) * (1.0 - f), depth(i + 1.0), turn);
+  float glow = 0.13 * pow(f, 5.0) * (1.0 - turn);
+  float open = smoothstep(0.015, 0.4, x);
+  shade *= open;
+  glow *= open;
+  float reach = length(r) / r.y * 1.04;
+  float front = t * reach;
+  float d = length(q);
+  float m = 1.0 - smoothstep(front - 3.0 / r.y, front, d);
+  vec3 col = mix(tint(a0, a1, a2, shade, glow), tint(b0, b1, b2, shade, glow), m);
+  float rim = exp(-pow((front - d) / 0.035, 2.0)) * m * step(t, 0.999) * (1.0 - t);
+  col = mix(col, b2, rim * 0.7);
+  col += (hash(gl_FragCoord.xy) - 0.5) * 0.014;
+  o = vec4(col, 1.0);
 }`;
 
   const canvas = document.getElementById('field');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'low-power' });
   const colours = new Map();
-  let from = null, to = null, next = null, t = 1, raf = 0, last = 0, low = false, budget = 900000, slow = 0, side = 1, u = {}, live = false;
+  const u = {};
+  let from = null, to = null, next = null, t = 1, raf = 0, last = 0, low = false, budget = 4200000, slow = 0, live = false;
+  let x = null, y = 0, goal = 0, dir = 1;
 
   function read(name) {
     if (colours.has(name)) return colours.get(name);
@@ -96,7 +86,7 @@ void main(){
     const at = gl.getAttribLocation(program, 'p');
     gl.enableVertexAttribArray(at);
     gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-    for (const key of ['r', 't', 'side', 'a0', 'a1', 'a2', 'b0', 'b1', 'b2']) u[key] = gl.getUniformLocation(program, key);
+    for (const key of ['r', 'c', 'dir', 't', 'a0', 'a1', 'a2', 'b0', 'b1', 'b2']) u[key] = gl.getUniformLocation(program, key);
     return true;
   }
 
@@ -113,10 +103,11 @@ void main(){
 
   function draw() {
     if (!live || !to) return;
-    const a = read(from), b = read(to);
+    const a = read(from), b = read(to), k = canvas.height / innerHeight;
     gl.uniform2f(u.r, canvas.width, canvas.height);
-    gl.uniform1f(u.t, t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
-    gl.uniform1f(u.side, side);
+    gl.uniform2f(u.c, (x || 0) * k, (innerHeight - y) * k);
+    gl.uniform1f(u.dir, dir);
+    gl.uniform1f(u.t, 1 - Math.pow(1 - t, 2.4));
     for (let i = 0; i < 3; i++) {
       gl.uniform3fv(u['a' + i], a[i]);
       gl.uniform3fv(u['b' + i], b[i]);
@@ -124,26 +115,39 @@ void main(){
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
+  function still() { return low || reduced.matches || document.hidden; }
+
   function step(now) {
-    const dt = Math.min(50, now - last);
+    const dt = Math.max(0, Math.min(50, now - last));
     last = now;
     slow = dt > 24 ? slow + 1 : Math.max(0, slow - 1);
-    if (slow > 6 && budget > 160000) {
+    if (slow > 6 && budget > 500000) {
       budget *= 0.5;
       slow = 0;
       resize();
     }
-    t = Math.min(1, t + dt / (next ? 240 : 680));
+    y += (goal - y) * (1 - Math.exp(-dt / 75));
+    if (Math.abs(goal - y) < 0.4) y = goal;
+    if (t < 1) {
+      t = Math.min(1, t + dt / (next ? 220 : 640));
+      if (t === 1) {
+        from = to;
+        if (next) { const n = next; next = null; begin(n); }
+      }
+    }
     draw();
-    if (t < 1) { raf = requestAnimationFrame(step); return; }
-    raf = 0;
-    from = to;
-    if (next) { const n = next; next = null; begin(n); }
+    raf = t < 1 || y !== goal ? requestAnimationFrame(step) : 0;
+  }
+
+  function kick() {
+    if (raf) return;
+    last = performance.now();
+    raf = requestAnimationFrame(step);
   }
 
   function begin(name) {
     if (name === to) return;
-    if (!to || low || reduced.matches || document.hidden) {
+    if (!to || still()) {
       from = to = name;
       t = 1;
       draw();
@@ -152,9 +156,7 @@ void main(){
     from = to;
     to = name;
     t = 0;
-    side = document.documentElement.dir === 'rtl' ? 1 : -1;
-    last = performance.now();
-    raf = requestAnimationFrame(step);
+    kick();
   }
 
   live = !!gl && build();
@@ -165,11 +167,21 @@ void main(){
   addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(resize, 80); });
 
   return {
-    start(name) { from = to = name; t = 1; resize(); },
+    start(name) { from = to = name; next = null; t = 1; resize(); },
     to(name) {
       if (!live) return;
-      if (raf) { next = name === to ? null : name; return; }
+      if (t < 1) { next = name === to ? null : name; return; }
       begin(name);
+    },
+    aim(nx, ny, nd) {
+      if (!live) return;
+      if (nx === x && ny === goal && nd === dir) return;
+      const jump = nx !== x || nd !== dir || still();
+      x = nx;
+      dir = nd;
+      goal = ny;
+      if (jump) { y = ny; draw(); }
+      else kick();
     },
     setLow(value) { low = value; }
   };

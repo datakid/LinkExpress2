@@ -183,7 +183,7 @@
     n.id = `tool-${e.id}`;
     n.dataset.pigment = e.pigment;
     n.setAttribute('role', 'option');
-    n.innerHTML = `<span class="chip">${icon(e.icon, 19)}</span><span class="names"><b dir="auto"></b><i dir="auto"></i></span><span class="meta"></span>`;
+    n.innerHTML = `<span class="chip">${icon(e.icon, 23, 1.6)}</span><span class="names"><b dir="auto"></b><i dir="auto"></i></span><span class="meta"></span>`;
     n._e = e;
     e.node = n;
     return n;
@@ -272,7 +272,28 @@
     if (index === 0) scrollEl.scrollTop = 0;
     else n.scrollIntoView({ block: 'nearest' });
     if (changed && !options.silent) tick();
+    aim();
     show(item.e, variantOf(item.e, item.hint));
+  }
+
+  const stacked = matchMedia('(max-width: 860px)');
+  function aim() {
+    const rtl = root.dir === 'rtl', dir = rtl ? -1 : 1, far = rtl ? innerWidth : 0;
+    const box = $('panel').getBoundingClientRect();
+    if (stacked.matches) { field.aim(far, box.top, dir); return; }
+    const item = state.items[state.sel];
+    if (!box.width || !item) { field.aim(far, innerHeight / 2, dir); return; }
+    const row = item.e.node.getBoundingClientRect();
+    field.aim(rtl ? box.left : box.right, Math.max(0, Math.min(innerHeight, row.top + row.height / 2)), dir);
+  }
+  function fitName() {
+    const el = $('title'), name = $('name');
+    const wide = document.body.classList.contains('is-wide');
+    const cap = stacked.matches ? Math.min(60, innerWidth * 0.15) : Math.min(132, innerWidth * 0.1, innerHeight * (wide ? 0.08 : 0.14));
+    el.style.setProperty('--cap', `${cap}px`);
+    el.style.fontSize = `${cap}px`;
+    const ratio = el.clientWidth / (name.offsetWidth || 1);
+    if (ratio < 1) el.style.fontSize = `${Math.max(24, Math.floor(cap * ratio * 0.99))}px`;
   }
 
   function show(e, v, now) {
@@ -287,7 +308,7 @@
     if (moved && !state.low) {
       const el = $('title');
       el.getAnimations().forEach(a => a.cancel());
-      el.animate([{ opacity: 0.25, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 320, easing: 'cubic-bezier(0.16,1,0.3,1)' });
+      el.animate([{ opacity: 0, transform: `translateX(${root.dir === 'rtl' ? 56 : -56}px)` }, { opacity: 1, transform: 'none' }], { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 460, easing: 'cubic-bezier(0.16,1,0.3,1)' });
     }
     queuePreview(now ? 0 : 170);
     saveSoon();
@@ -298,6 +319,7 @@
     const { e, v } = state.cur;
     const lang = state.lang;
     $('name').textContent = e[lang].src;
+    fitName();
     $('other').textContent = e[other()].src === e[lang].src ? '' : e[other()].src;
     $('desc').textContent = lang === 'ar' ? v.dar : v.den;
     $('url').textContent = v.url.replace(/^https?:\/\//, '').replace(/\/$/, '');
@@ -386,7 +408,6 @@
     for (const [u, x] of pool) x.slot.classList.toggle('on', u === url && status === 'ready');
     sheetEl.classList.toggle('ready', status === 'ready');
     sheetEl.classList.toggle('loading', status === 'loading');
-    $('waiting-icon').innerHTML = icon(state.cur.e.icon, 88, 1.1);
     $('waiting-text').textContent = t(status === 'slow' ? 'slow' : 'loading');
     waitingOpenEl.hidden = status !== 'slow';
   }
@@ -509,6 +530,8 @@
     closeMenu(false);
     document.body.classList.toggle('is-wide');
     paintChrome();
+    fitName();
+    aim();
     if (!document.body.classList.contains('is-wide')) focusSearch();
   }
   function toggleLow() { state.low = !state.low; field.setLow(state.low); save(); }
@@ -715,7 +738,7 @@
     if (ev.key === 'Tab' && inSearch) { ev.preventDefault(); cycleGroup(ev.shiftKey ? -1 : 1); return; }
     const n = state.items.length;
     const go = i => { ev.preventDefault(); if (n) select(i); };
-    const page = Math.max(1, Math.floor(scrollEl.clientHeight / 54) - 1);
+    const page = Math.max(1, Math.floor(scrollEl.clientHeight / 60) - 1);
     if (ev.key === 'ArrowDown') go((state.sel + 1) % n);
     else if (ev.key === 'ArrowUp') go((state.sel - 1 + n) % n);
     else if (ev.key === 'PageDown') go(Math.min(n - 1, state.sel + page));
@@ -765,6 +788,11 @@
   }
 
   for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = icon(el.dataset.icon, Number(el.dataset.size));
+  for (const el of document.querySelectorAll('[data-mark]')) el.innerHTML = window.LX_MARK;
+  scrollEl.addEventListener('scroll', aim, { passive: true });
+  addEventListener('resize', () => { fitName(); aim(); });
+  document.fonts.ready.then(fitName);
+  document.fonts.addEventListener('loadingdone', fitName);
   field.setLow(state.low);
   field.start(PIGMENTS.has(root.dataset.pigment) ? root.dataset.pigment : 'lapis');
   paintChrome();
