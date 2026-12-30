@@ -1,0 +1,7 @@
+[
+  { "id": "price", "en": "Price a prescription", "ar": "تسعير روشتة", "set": ["drug-list", "paid-calculator", "protocols"] },
+  { "id": "invest", "en": "Weigh an investment", "ar": "تقييم استثمار", "set": ["roi", "qisma-mizan"] },
+  { "id": "clean", "en": "Clean up a data file", "ar": "تنظيف ملف بيانات", "set": ["text-tools", "prep", "power-query-manager"] },
+  { "id": "plan", "en": "Plan the month", "ar": "تخطيط الشهر", "set": ["plan-maker", "dafter"] },
+  { "id": "rank", "en": "Score the options", "ar": "مفاضلة الخيارات", "set": ["criteria-builder", "draw"] }
+]

@@ -1,65 +1,63 @@
-# LinkExpress
+# LinkBench
 
-A bilingual (Arabic and English) keyboard launcher with live previews. It is based on `datakid/app-launcher2`.
-
-## Identity
-
-The mark is the alif wasla (ٱ), the Arabic letter that joins one word to the next. Its stem also reads as a Latin l and as a text cursor.
-
-The interface follows the same idea. The selected row joins the coloured stage as one continuous shape, and the whole window takes that tool's pigment. While a preview loads, the mark writes itself.
-
-- Mark: gold `#ffd23f` on lapis `#1b44c8`, drawn on a 64 unit grid in `favicon.svg`
-- Display type: Reem Kufi. Interface type: Readex Pro
-- Eight pigments, each with a dark and a light ground, at the top of `css/style.css`
+A bilingual (Arabic and English) launcher that opens the tools a job needs side by side. It combines the Bench demo with the current tool list from `datakid/linkbench`.
 
 ## Entry path
 
-`index.html`. Serve the folder with any static file server. There is no build step and no framework.
-
-## Tool list
-
-Every name, version and link is read from `fihrist.json` (format `fihrist/5`). No tool link is written in the code. To add or change a tool, edit that file and raise `revision`.
-
-Tool icons are assigned by id in `js/icons.js`. A tool without an assigned icon gets a grid icon.
+`index.html`. Static files, no build step and no framework. `#drug-list:full+protocols:main` in the address opens that exact bench, and the address updates as the bench changes, so it can be shared.
 
 ## Features
 
-- Search across Arabic and English names, aliases, versions, descriptions and hosts, with Arabic letter folding
-- Live preview with up to four frames kept in memory, at desktop or phone size
-- A WebGL fan that opens from the selected row and takes the tool's `pigment`
-- Tool names sized to fill the stage
-- Pins, version switching, link copying, actions menu, light and dark appearance, optional sound, reduced motion
+- Jobs open two to four tools at once. Each job's icon is a small map of its layout
+- Resizable columns and rows (double-click a handle to reset), drag a pane header to swap places, fill the bench with one tool
+- Version switch, reload, copy link and open in a new tab on each pane
+- Save, name and delete your own benches
+- Search across names, aliases, versions, descriptions and hosts, with Arabic letter folding
+- Pins, light and dark, Arabic and English, narrow sidebar, phone layout
 
 ## Keys
 
 | Key | Action |
 | --- | --- |
-| Up, Down | Move through tools |
-| Left, Right | Switch version when search is empty |
-| Tab, Shift Tab | Change group |
-| Enter | Open in a new tab |
-| Ctrl K or Command K, or `>` | Actions menu |
-| Alt 1 to 9 | Open that result |
-| Alt V, C, P, R | Next version, copy, pin, reload |
-| Alt S, F, L, M | Phone size, expand, language, appearance |
-| Esc | Clear search, reset group, leave expanded view |
+| Any letter, `/`, Ctrl or Command K | Search |
+| Up, Down, Enter | Choose a result and put it on the bench |
+| Shift Enter | Open the result in a new tab |
+| Alt 1 to 9 | Open that job |
+| Alt L, Alt M, Alt B | Language, appearance, sidebar |
+| Esc | Clear search, or leave the filled view |
+
+Keys do not reach LinkBench while the cursor is inside an embedded tool.
+
+## Data
+
+- `fihrist.json`: every tool, version and link. Unmodified copy from the repository, revision 20
+- `jobs.json`: the starting jobs. Each `set` lists tool ids, optionally with a version, such as `drug-list:full`
+- `js/icons.js`: icons, unmodified from the repository
 
 ## Storage
 
-`localStorage` only. `linkexpress-prefs-v3` holds preferences, pins and visits. `linkexpress-fihrist-v1` holds the cached tool list. Both keys are unchanged, so pins carry over when this version is served from the same address as the old one.
+`localStorage` only.
 
-## Files
+- `linkexpress-prefs-v3`: language, appearance, pins, visits and versions. Same key as LinkExpress, so these carry over at the same address
+- `linkbench-v1`: open tools, saved benches, pane sizes and sidebar width
 
-- `css/style.css`: layout, appearance and pigments
-- `js/boot.js`: applies saved appearance before first paint
-- `js/field.js`: stage background
-- `js/icons.js`: mark, icon set and tool icon map
-- `js/app.js`: search, list, preview, actions and keys
-- `favicon.svg`, `site.webmanifest`: icon and install details
+## Performance
+
+- Fonts are self-hosted. LinkBench itself makes no third-party requests; the embedded tools make their own
+- The first pane starts loading first, and panes off screen on a phone wait until they are scrolled to
+- Up to four tools from earlier jobs stay loaded, so going back to a job does not reload them. Devices with 4 GB of memory or less keep one. Entertainment tools are always unloaded
+- `sw.js` serves the app from cache and updates it in the background. A published change therefore appears on the second visit. It does not run inside an embedded preview
+
+## Not carried over from LinkExpress
+
+Phone-size preview, actions menu, sound, manual motion setting (the system setting is respected), copy all links, manual list refresh, and the WebGL background.
 
 ## Limits
 
-- A site that refuses framing can show a blank or browser error preview. Open still works.
-- The icon is SVG only. Older Safari versions and iOS home screens need a PNG export.
-- Not published yet. There is no public URL.
-- There is no offline support.
+- A site that refuses embedding shows a blank or browser error pane. Open in a new tab still works
+- Embedded tools need a connection. Only LinkBench itself works offline
+- Not published. There is no public URL
+
+## Next steps
+
+Replace the five jobs in `jobs.json`, which came from the demo as guesses, then publish.

@@ -1,803 +1,677 @@
 (() => {
-  const $ = id => document.getElementById(id);
+  const $ = (id) => document.getElementById(id);
   const root = document.documentElement;
+  const body = document.body;
   const icon = window.LX_ICON;
-  const field = window.LX_FIELD;
-  const prefs = window.LX_PREFS;
+  const prefs = window.LB_PREFS;
   const PREFS_KEY = 'linkexpress-prefs-v3';
-  const DATA_KEY = 'linkexpress-fihrist-v1';
-  const PIGMENTS = new Set(['bone', 'verdigris', 'tyrian', 'lapis', 'madder', 'orpiment', 'indigo', 'malachite']);
-  const NEW_MS = 14 * 864e5;
-  const MAX_FRAMES = 4;
-  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
-  const ALT = mac ? '⌥' : 'Alt ';
-  const MOD = mac ? '⌘' : 'Ctrl ';
+  const STORE_KEY = 'linkbench-v1';
+  const MAX = 4;
+  const LIVE = MAX + ((navigator.deviceMemory || 8) > 4 ? 4 : 1);
+  const HUES = new Set(['bone', 'verdigris', 'tyrian', 'lapis', 'madder', 'orpiment', 'indigo', 'malachite']);
+  const phone = matchMedia('(max-width: 820px)');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const hover = matchMedia('(hover: hover)');
+  window.LX_ICONS.sidebar = '<rect width="18" height="16" x="3" y="4" rx="3"/><path d="M9.500 4v16"/>';
 
-  const STR = {
-    ar: {
-      search: n => `ابحث في ${n} أداة`, all: 'الكل', pinned: 'المثبّتة', fresh: 'جديد', closed: 'مغلق', open: 'فتح', actions: 'الإجراءات',
-      copy: 'نسخ الرابط', copied: 'تم نسخ الرابط', copyFail: 'تعذّر نسخ الرابط', pin: 'تثبيت', unpin: 'إلغاء التثبيت', reload: 'إعادة تحميل المعاينة', phone: 'عرض بحجم الهاتف', desktop: 'عرض بحجم سطح المكتب',
-      wide: 'توسيع المعاينة', narrow: 'إظهار القائمة', nextVersion: 'النسخة التالية', language: 'English', light: 'الوضع الفاتح', dark: 'الوضع الداكن',
-      soundOn: 'تشغيل الصوت', soundOff: 'إيقاف الصوت', motionOff: 'تقليل الحركة', motionOn: 'تشغيل الحركة', refresh: 'تحديث قائمة الأدوات', refreshed: 'القائمة محدّثة', refreshFail: 'تعذّر تحديث القائمة',
-      copyAll: 'نسخ كل الروابط', copiedAll: 'تم نسخ كل الروابط', filter: 'ابحث في الإجراءات', none: 'لا توجد إجراءات مطابقة', loading: 'جارٍ فتح المعاينة', slow: 'لم تكتمل المعاينة. افتح الأداة في تبويب جديد.',
-      openTab: 'فتح في تبويب جديد', emptyHint: 'لا توجد أداة مطابقة. جرّب اسماً آخر.', searchAll: 'البحث في كل الأقسام', clear: 'مسح البحث', failTitle: 'تعذّر تحميل القائمة', failHint: 'تحقق من الاتصال ثم أعد المحاولة.', retry: 'إعادة المحاولة'
-    },
+  const TEXT = {
     en: {
-      search: n => `Search ${n} tools`, all: 'All', pinned: 'Pinned', fresh: 'New', closed: 'Closed', open: 'Open', actions: 'Actions',
-      copy: 'Copy link', copied: 'Link copied', copyFail: 'Could not copy the link', pin: 'Pin', unpin: 'Unpin', reload: 'Reload preview', phone: 'Show at phone size', desktop: 'Show at desktop size',
-      wide: 'Expand preview', narrow: 'Show the list', nextVersion: 'Next version', language: 'العربية', light: 'Light appearance', dark: 'Dark appearance',
-      soundOn: 'Turn sound on', soundOff: 'Turn sound off', motionOff: 'Reduce motion', motionOn: 'Turn motion on', refresh: 'Refresh tool list', refreshed: 'Tool list is up to date', refreshFail: 'Could not refresh the tool list',
-      copyAll: 'Copy all links', copiedAll: 'All links copied', filter: 'Search actions', none: 'No matching actions', loading: 'Opening preview', slow: 'The preview did not finish loading. Open the tool in a new tab.',
-      openTab: 'Open in new tab', emptyHint: 'No matching tool. Try another name.', searchAll: 'Search every group', clear: 'Clear search', failTitle: 'The tool list did not load', failHint: 'Check your connection, then try again.', retry: 'Try again'
-    }
+      search: (n) => `Find one of ${n} tools`, language: 'العربية', light: 'Light appearance', dark: 'Dark appearance', slim: 'Narrow the sidebar', full: 'Widen the sidebar',
+      clear: 'Clear', keep: 'Save this bench', name: 'Bench name', save: 'Save', saved: 'Bench saved', drop: 'Delete this bench', dropped: 'Bench deleted', undo: 'Undo',
+      pinned: 'Pinned', other: 'Other', pin: 'Pin', unpin: 'Unpin', fresh: 'New', closed: 'Closed', miss: 'No tool matches that. Try another name.',
+      first: 'Move to first place', version: 'Version', reload: 'Reload', copy: 'Copy link', copied: 'Link copied', noCopy: 'Could not copy the link', grow: 'Fill the bench', shrink: 'Back to side by side', out: 'Open in a new tab', shut: 'Put away',
+      opening: (name) => `Opening ${name}`, slow: (name) => `${name} is taking a while. It may not allow being shown here.`, swapped: (name) => `The bench holds four, so ${name} was put away`,
+      empty: 'The bench is clear', hint: 'Pick a job, or search for a tool to set down here.', fail: 'The tool list did not load', failHint: 'Check your connection, then try again.', retry: 'Try again', width: 'Resize columns', height: 'Resize rows',
+    },
+    ar: {
+      search: (n) => `ابحث في ${n} أداة`, language: 'English', light: 'الوضع الفاتح', dark: 'الوضع الداكن', slim: 'تصغير الشريط الجانبي', full: 'توسيع الشريط الجانبي',
+      clear: 'مسح', keep: 'احفظ هذه الطاولة', name: 'اسم الطاولة', save: 'حفظ', saved: 'تم حفظ الطاولة', drop: 'حذف هذه الطاولة', dropped: 'تم حذف الطاولة', undo: 'تراجع',
+      pinned: 'المثبّتة', other: 'أخرى', pin: 'تثبيت', unpin: 'إلغاء التثبيت', fresh: 'جديد', closed: 'مغلق', miss: 'لا توجد أداة مطابقة. جرّب اسماً آخر.',
+      first: 'نقل إلى المكان الأول', version: 'النسخة', reload: 'إعادة التحميل', copy: 'نسخ الرابط', copied: 'تم نسخ الرابط', noCopy: 'تعذّر نسخ الرابط', grow: 'ملء الطاولة', shrink: 'العودة إلى العرض المتجاور', out: 'فتح في تبويب جديد', shut: 'إزالة',
+      opening: (name) => `جارٍ فتح ${name}`, slow: (name) => `يستغرق فتح ${name} وقتاً. ربما لا يسمح الموقع بعرضه هنا.`, swapped: (name) => `الطاولة تتسع لأربع أدوات، لذلك أُزيلت أداة ${name}`,
+      empty: 'الطاولة خالية', hint: 'اختر مهمة، أو ابحث عن أداة لوضعها هنا.', fail: 'تعذّر تحميل قائمة الأدوات', failHint: 'تحقق من الاتصال ثم أعد المحاولة.', retry: 'إعادة المحاولة', width: 'تغيير عرض الأعمدة', height: 'تغيير ارتفاع الصفوف',
+    },
   };
 
-  const state = {
-    lang: root.lang, group: 'all', sel: -1, items: [], cur: null,
-    pinned: new Set(Array.isArray(prefs.pinned) ? prefs.pinned : []),
-    visits: prefs.visits || {}, variants: prefs.variants || {},
-    view: prefs.view === 'phone' ? 'phone' : 'desktop', sound: !!prefs.sound, low: prefs.perf === 'low'
-  };
-  let groups = [], entries = [], rawData = '';
+  const read = (key) => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
+  const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
+  const store = read(STORE_KEY);
+  const mat = $('mat'), q = $('q'), hitsEl = $('hits'), shelf = $('shelf'), jobsEl = $('jobs'), toolsEl = $('tools');
+  const tools = new Map(), panes = new Map();
+  const pinned = new Set(Array.isArray(prefs.pinned) ? prefs.pinned : []);
+  const visits = prefs.visits || {}, chosen = prefs.variants || {};
+  let lang = root.lang, groups = [], jobs = [], open = [], hits = [], sel = 0, solo = null;
+  let mine = Array.isArray(store.mine) ? store.mine.filter((job) => job && Array.isArray(job.set)) : [];
 
-  const searchEl = $('search'), scrollEl = $('scroll'), rowsEl = $('rows'), pillEl = $('pill'), emptyEl = $('empty');
-  const menuEl = $('menu'), menuListEl = $('menu-list'), menuSearchEl = $('menu-search'), actionsEl = $('actions');
-  const framesEl = $('frames'), sheetEl = $('sheet'), waitingOpenEl = $('waiting-open');
-  const t = key => STR[state.lang][key];
-  const other = () => state.lang === 'ar' ? 'en' : 'ar';
+  const t = (key) => TEXT[lang][key];
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const savePrefs = () => write(PREFS_KEY, Object.assign(prefs, { lang, mode: root.dataset.mode, pinned: [...pinned], visits, variants: chosen }));
+  const saveStore = () => write(STORE_KEY, Object.assign(store, { open: open.map(token), mine }));
+  const label = (el, text) => { el.title = text; el.setAttribute('aria-label', text); };
 
-  function save() {
-    Object.assign(prefs, {
-      lang: state.lang, mode: root.dataset.mode, pinned: [...state.pinned], visits: state.visits, variants: state.variants,
-      view: state.view, sound: state.sound, perf: state.low ? 'low' : 'high'
-    });
-    if (state.cur) { prefs.last = state.cur.e.id; prefs.lastPigment = state.cur.e.pigment; }
-    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) {}
-  }
-  let saveTimer = 0;
-  function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); }
+  const FOLD = { أ: 'ا', إ: 'ا', آ: 'ا', ٱ: 'ا', ى: 'ي', ئ: 'ي', ء: '', ة: 'ه', ؤ: 'و' };
+  const fold = (s) => String(s || '').toLowerCase().replace(/[\u0610-\u061a\u0640\u064b-\u065f\u0670\u06d6-\u06ed]/g, '')
+    .replace(/[أإآٱىئءةؤ]/g, (c) => FOLD[c]).replace(/[\u0660-\u0669]/g, (c) => c.charCodeAt(0) - 0x660).trim();
+  const web = (value) => { try { return /^https?:$/.test(new URL(value).protocol); } catch { return false; } };
 
-  const STRIP = /[\u0610-\u061A\u0640\u064B-\u065F\u0670\u06D6-\u06ED]/;
-  const FOLD = { 'أ': 'ا', 'إ': 'ا', 'آ': 'ا', 'ٱ': 'ا', 'ى': 'ي', 'ئ': 'ي', 'ء': '', 'ة': 'ه', 'ؤ': 'و' };
-  function fold(input) {
-    const src = String(input || '');
-    const map = [];
-    let text = '';
-    for (let i = 0; i < src.length; i++) {
-      const c = src[i];
-      if (STRIP.test(c)) continue;
-      const code = c.charCodeAt(0);
-      const f = code >= 0x660 && code <= 0x669 ? String(code - 0x660) : FOLD[c] ?? c.toLowerCase();
-      for (const ch of f) { text += ch; map.push(i); }
-    }
-    return { src, text, map };
-  }
-  const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-  function highlight(f, tokens) {
-    for (const q of tokens) {
-      const i = f.text.indexOf(q);
-      if (i < 0) continue;
-      const a = f.map[i], b = f.map[i + q.length] ?? f.src.length;
-      return `${esc(f.src.slice(0, a))}<mark>${esc(f.src.slice(a, b))}</mark>${esc(f.src.slice(b))}`;
-    }
-    return esc(f.src);
-  }
-
-  function safeUrl(value) {
-    try { const u = new URL(value); return u.protocol === 'https:' || u.protocol === 'http:' ? value : null; } catch (e) { return null; }
-  }
-
-  function build(json) {
-    groups = json.groups.filter(g => g && g.id);
-    const known = new Set(groups.map(g => g.id));
-    entries = [];
-    for (const tool of json.tools) {
-      if (!tool || !tool.id) continue;
-      const source = Array.isArray(tool.variants) && tool.variants.length ? tool.variants : [{ id: 'main', url: tool.url }];
-      const def = source[tool.def | 0];
-      const variants = source.filter(v => v && safeUrl(v.url)).map(v => ({
-        id: v.id || 'main', url: v.url, isDef: v === def,
-        ar: v.ar || tool.ar || tool.en, en: v.en || tool.en || tool.ar, dar: v.dar || tool.dar || '', den: v.den || tool.den || ''
+  function build(data) {
+    tools.clear();
+    groups = data.groups;
+    const known = new Set(groups.map((g) => g.id));
+    for (const raw of data.tools) {
+      const source = raw.variants?.length ? raw.variants : [{ id: 'main', url: raw.url }];
+      const variants = source.filter((v) => web(v.url)).map((v) => ({
+        id: v.id, url: v.url, name: { ar: v.ar || raw.ar, en: v.en || raw.en }, note: { ar: v.dar || raw.dar || '', en: v.den || raw.den || '' },
       }));
-      if (!variants.length) continue;
-      if (!known.has(tool.group)) {
-        if (!known.has('_other')) { groups.push({ id: '_other', ar: 'أخرى', en: 'Other', icon: 'grid' }); known.add('_other'); }
-      }
-      const since = Date.parse(tool.since || '');
-      const age = Date.now() - since;
-      const ar = fold(tool.ar || tool.en), en = fold(tool.en || tool.ar);
-      const fields = [{ s: ar.text, w: 1 }, { s: en.text, w: 1 }];
-      for (const a of tool.aliases || []) fields.push({ s: fold(a).text, w: 0.92 });
+      if (!raw.id || !variants.length) continue;
+      const fields = [raw.ar, raw.en].map((s) => [fold(s), 1, null]);
+      for (const a of raw.aliases || []) fields.push([fold(a), .92, null]);
+      for (const d of [raw.dar, raw.den]) if (d) fields.push([fold(d), .45, null]);
       for (const v of source) {
-        const id = v && v.id;
-        if (!id || variants.length < 2) continue;
-        for (const a of [v.ar, v.en, ...(v.aliases || [])]) if (a) fields.push({ s: fold(a).text, w: 0.86, v: id });
-        for (const d of [v.dar, v.den]) if (d) fields.push({ s: fold(d).text, w: 0.42, v: id });
+        if (!web(v.url)) continue;
+        if (variants.length > 1) {
+          for (const a of [v.ar, v.en, ...(v.aliases || [])]) if (a) fields.push([fold(a), .86, v.id]);
+          for (const d of [v.dar, v.den]) if (d) fields.push([fold(d), .42, v.id]);
+        }
+        fields.push([new URL(v.url).hostname, .35, variants.length > 1 ? v.id : null]);
       }
-      for (const d of [tool.dar, tool.den]) if (d) fields.push({ s: fold(d).text, w: 0.45 });
-      for (const v of variants) fields.push({ s: new URL(v.url).hostname, w: 0.35, v: variants.length > 1 ? v.id : null });
-      entries.push({
-        id: tool.id, group: known.has(tool.group) ? tool.group : '_other', pigment: PIGMENTS.has(tool.pigment) ? tool.pigment : 'bone',
-        icon: window.LX_TOOL_ICONS[tool.id] || tool.icon || 'grid', closed: !!tool.closed, fresh: age >= 0 && age < NEW_MS,
-        ar, en, variants, fields, node: null
+      const age = Date.now() - Date.parse(raw.since || '');
+      tools.set(raw.id, {
+        id: raw.id, group: known.has(raw.group) ? raw.group : '', hue: HUES.has(raw.pigment) ? raw.pigment : 'bone', icon: window.LX_TOOL_ICONS[raw.id] || 'grid',
+        closed: !!raw.closed, fresh: age >= 0 && age < 12096e5, name: { ar: raw.ar || raw.en, en: raw.en || raw.ar }, variants, base: source[raw.def | 0]?.id, fields,
       });
     }
-    $('brand').title = `${json.format}, ${json.revision ?? ''}, ${json.updated ?? ''}`;
   }
 
-  const variantOf = (e, hint) => e.variants.find(v => v.id === (hint || state.variants[e.id])) || e.variants.find(v => v.isDef) || e.variants[0];
+  const pick = (tool, id) => tool.variants.find((v) => v.id === id);
+  const variantOf = (tool) => pick(tool, chosen[tool.id]) || pick(tool, tool.base) || tool.variants[0];
+  const token = (id) => `${id}:${variantOf(tools.get(id)).id}`;
+  const nameOf = (id) => tools.get(id).name[lang];
+  const idsOf = (set) => set.map((x) => String(x).split(':')[0]).filter((id) => tools.has(id));
+  const same = (set) => { const ids = idsOf(set); return ids.length === open.length && ids.every((id) => open.includes(id)); };
+  const everyJob = () => [...jobs, ...mine];
+  const jobName = (job) => job[lang] || job.name || idsOf(job.set).map(nameOf).join(' + ');
 
-  function scoreToken(e, q) {
+  function score(tool, needle) {
     let best = 0, variant = null;
-    for (const f of e.fields) {
-      const i = f.s.indexOf(q);
-      if (i < 0) continue;
-      const base = f.s === q ? 1000 : i === 0 ? 860 : f.s[i - 1] === ' ' ? 740 : q.length > 1 ? 480 : 0;
-      const value = base * f.w;
-      if (value > best) { best = value; variant = f.v || null; }
+    for (const [text, weight, id] of tool.fields) {
+      const at = text.indexOf(needle);
+      if (at < 0) continue;
+      const value = weight * (text === needle ? 1000 : at === 0 ? 860 : text[at - 1] === ' ' ? 740 : needle.length > 1 ? 480 : 0);
+      if (value > best) { best = value; variant = id; }
     }
     return { best, variant };
   }
-  function fuzzy(text, q) {
+  function loose(text, needle) {
     let at = -1, gaps = 0;
-    for (const c of q) {
-      const i = text.indexOf(c, at + 1);
-      if (i < 0) return 0;
-      if (at >= 0) gaps += i - at - 1;
-      at = i;
+    for (const c of needle) {
+      const next = text.indexOf(c, at + 1);
+      if (next < 0) return 0;
+      if (at >= 0) gaps += next - at - 1;
+      at = next;
     }
     return Math.max(0, 300 - gaps * 25);
   }
-  function find(query, pool) {
-    const tokens = query.split(/\s+/);
-    const hits = [];
-    for (const e of pool) {
-      const whole = scoreToken(e, query);
-      let total = whole.best ? whole.best + 200 : 0, hint = whole.variant;
-      if (!total && tokens.length > 1) {
-        let sum = 0;
-        for (const q of tokens) {
-          const m = scoreToken(e, q);
-          if (!m.best) { sum = 0; break; }
-          sum += m.best;
-          if (m.variant) hint = m.variant;
+  function search(query) {
+    const words = query.split(/\s+/), found = [];
+    for (const tool of tools.values()) {
+      const whole = score(tool, query);
+      let total = whole.best && whole.best + 200, variant = whole.variant;
+      if (!total && words.length > 1) {
+        const parts = words.map((word) => score(tool, word));
+        if (parts.every((part) => part.best)) {
+          total = parts.reduce((sum, part) => sum + part.best, 0) / parts.length;
+          variant = parts.find((part) => part.variant)?.variant || null;
         }
-        total = sum / tokens.length;
       }
-      if (total) hits.push({ e, hint, total });
+      if (total) found.push({ tool, variant, total });
     }
-    if (!hits.length && query.length > 2) {
-      for (const e of pool) {
-        const total = Math.max(fuzzy(e.ar.text, query), fuzzy(e.en.text, query));
-        if (total) hits.push({ e, hint: null, total });
+    if (!found.length && query.length > 2) {
+      for (const tool of tools.values()) {
+        const total = Math.max(loose(tool.fields[0][0], query), loose(tool.fields[1][0], query));
+        if (total) found.push({ tool, variant: null, total });
       }
     }
-    for (const h of hits) h.total += Math.min(90, 28 * Math.log2(1 + (state.visits[h.e.id] || 0))) + (state.pinned.has(h.e.id) ? 60 : 0) - (h.e.closed ? 80 : 0);
-    return hits.sort((a, b) => b.total - a.total);
+    for (const hit of found) hit.total += Math.min(90, 28 * Math.log2(1 + (visits[hit.tool.id] || 0))) + (pinned.has(hit.tool.id) ? 60 : 0) - (hit.tool.closed ? 80 : 0);
+    return found.sort((a, b) => b.total - a.total);
   }
 
-  function rowNode(e) {
-    if (e.node) return e.node;
-    const n = document.createElement('div');
-    n.className = 'row';
-    n.id = `tool-${e.id}`;
-    n.dataset.pigment = e.pigment;
-    n.setAttribute('role', 'option');
-    n.innerHTML = `<span class="chip">${icon(e.icon, 23, 1.6)}</span><span class="names"><b dir="auto"></b><i dir="auto"></i></span><span class="meta"></span>`;
-    n._e = e;
-    e.node = n;
-    return n;
+  function drawHits() {
+    const query = fold(q.value);
+    body.classList.toggle('typed', !!q.value);
+    hits = query ? search(query) : [];
+    hitsEl.hidden = !query;
+    shelf.hidden = !!query;
+    q.setAttribute('aria-expanded', String(!!query));
+    hitsEl.innerHTML = hits.map(({ tool, variant }, i) => {
+      const v = pick(tool, variant) || variantOf(tool);
+      const extra = variant ? `${v.name[lang]}${v.note[lang] ? `, ${v.note[lang]}` : ''}` : v.note[lang];
+      return `<div class="hit" role="option" id="hit-${i}" data-i="${i}" data-hue="${tool.hue}"><span class="tile">${icon(tool.icon, 19)}</span><span><b>${esc(tool.name[lang])}</b><small>${esc(extra)}</small></span></div>`;
+    }).join('') || (query ? `<p class="miss">${t('miss')}</p>` : '');
+    hitsEl.scrollTop = 0;
+    aim(0);
   }
-  function paintRow(item, index, tokens) {
-    const { e } = item;
-    const n = rowNode(e);
-    const v = variantOf(e, item.hint);
-    n.className = `row${e.closed ? ' closed' : ''}${index < 9 ? ' numbered' : ''}`;
-    n.setAttribute('aria-selected', 'false');
-    const names = n.children[1];
-    names.children[0].innerHTML = highlight(e[state.lang], tokens);
-    names.children[1].innerHTML = item.hint ? esc(v[state.lang]) : highlight(e[other()], tokens);
-    let meta = '';
-    if (e.fresh) meta += `<span class="fresh">${t('fresh')}</span>`;
-    if (e.closed) meta += `<span>${t('closed')}</span>`;
-    if (state.pinned.has(e.id)) meta += icon('pin', 13, 2);
-    if (e.variants.length > 1) meta += `<span class="pips">${e.variants.map(x => `<u${x === v ? ' class="on"' : ''}></u>`).join('')}</span>`;
-    if (index < 9) meta += `<kbd class="num">${index + 1}</kbd>`;
-    n.lastChild.innerHTML = meta;
-    return n;
+  function aim(index) {
+    hitsEl.children[sel]?.removeAttribute('aria-selected');
+    sel = index;
+    if (!hits.length) { q.removeAttribute('aria-activedescendant'); return; }
+    const row = hitsEl.children[sel];
+    row.setAttribute('aria-selected', 'true');
+    row.scrollIntoView({ block: 'nearest' });
+    q.setAttribute('aria-activedescendant', row.id);
   }
-
-  function render(options = {}) {
-    const query = fold(searchEl.value.trim()).text;
-    const pool = state.group === 'all' ? entries : entries.filter(e => e.group === state.group);
-    const sections = [];
-    if (query) {
-      sections.push({ items: find(query, pool) });
-    } else if (state.group === 'all') {
-      const pinned = pool.filter(e => state.pinned.has(e.id));
-      if (pinned.length) sections.push({ title: t('pinned'), items: pinned.map(e => ({ e })) });
-      for (const g of groups) {
-        const list = pool.filter(e => e.group === g.id && !state.pinned.has(e.id));
-        if (list.length) sections.push({ title: g[state.lang] || g.en, items: list.map(e => ({ e })) });
-      }
-    } else {
-      sections.push({ items: pool.map(e => ({ e })) });
-    }
-    state.items = sections.flatMap(s => s.items);
-    const tokens = query ? [query, ...query.split(/\s+/)] : [];
-    let index = 0;
-    rowsEl.replaceChildren(...sections.filter(s => s.items.length).map(s => {
-      const el = document.createElement('div');
-      el.className = `list-section${s.title ? ' titled' : ''}`;
-      el.setAttribute('role', 'group');
-      if (s.title) {
-        const h = document.createElement('h2');
-        h.innerHTML = `<span>${esc(s.title)}</span><span>${s.items.length}</span>`;
-        el.append(h);
-        el.setAttribute('aria-label', s.title);
-      }
-      for (const item of s.items) el.append(paintRow(item, index++, tokens));
-      return el;
-    }));
-    $('clear').hidden = !searchEl.value;
-    emptyEl.hidden = state.items.length > 0;
-    if (!state.items.length) {
-      emptyEl.innerHTML = `<strong dir="auto">${esc(searchEl.value.trim())}</strong><p>${t('emptyHint')}</p>${state.group !== 'all' ? `<button type="button" id="search-all">${t('searchAll')}</button>` : ''}`;
-      state.sel = -1;
-      pillEl.classList.remove('on');
-      searchEl.removeAttribute('aria-activedescendant');
+  function leaveSearch() {
+    q.value = '';
+    body.classList.remove('browsing');
+    drawHits();
+  }
+  function take(index, away) {
+    const hit = hits[index];
+    if (!hit) return;
+    const v = pick(hit.tool, hit.variant) || variantOf(hit.tool);
+    if (away) {
+      visit(hit.tool.id);
+      window.open(v.url, '_blank', 'noopener');
       return;
     }
-    let at = options.keep ? state.items.findIndex(i => i.e.id === options.keep) : 0;
-    if (at < 0) at = 0;
-    if (!options.keep) scrollEl.scrollTop = 0;
-    state.sel = -1;
-    select(at, { snap: true, silent: true });
+    leaveSearch();
+    if (phone.matches) q.blur();
+    add(`${hit.tool.id}:${v.id}`);
   }
 
-  function select(index, options = {}) {
-    const item = state.items[index];
-    if (!item) return;
-    const before = state.items[state.sel];
-    if (before) { before.e.node.classList.remove('active'); before.e.node.setAttribute('aria-selected', 'false'); }
-    const n = item.e.node;
-    const changed = state.sel !== index;
-    state.sel = index;
-    n.classList.add('active');
-    n.setAttribute('aria-selected', 'true');
-    searchEl.setAttribute('aria-activedescendant', n.id);
-    pillEl.classList.toggle('snap', !!options.snap);
-    pillEl.style.transform = `translate3d(0,${n.offsetTop}px,0)`;
-    pillEl.classList.add('on');
-    if (index === 0) scrollEl.scrollTop = 0;
-    else n.scrollIntoView({ block: 'nearest' });
-    if (changed && !options.silent) tick();
-    aim();
-    show(item.e, variantOf(item.e, item.hint));
+  function drawJobs() {
+    jobsEl.innerHTML = everyJob().map((job, i) => {
+      const ids = idsOf(job.set), own = i >= jobs.length, name = esc(jobName(job));
+      return `<li${own ? ' class="mine"' : ''}><button class="job" type="button" data-i="${i}" title="${name}${i < 9 ? `  Alt ${i + 1}` : ''}" aria-label="${name}"><span class="mini" data-n="${ids.length}">${ids.map((id) => `<i data-hue="${tools.get(id).hue}"></i>`).join('')}</span><span>${name}</span></button>${own ? `<button class="end" type="button" data-drop="${i - jobs.length}" title="${t('drop')}" aria-label="${t('drop')}: ${name}">${icon('x', 15)}</button>` : ''}</li>`;
+    }).join('');
+  }
+  function drawTools() {
+    const top = shelf.scrollTop, all = [...tools.values()];
+    const sections = [[t('pinned'), all.filter((x) => pinned.has(x.id))], ...groups.map((g) => [g[lang] || g.en, all.filter((x) => x.group === g.id && !pinned.has(x.id))]), [t('other'), all.filter((x) => !x.group && !pinned.has(x.id))]];
+    toolsEl.innerHTML = sections.filter(([, list]) => list.length).map(([title, list]) => `<h2>${esc(title)}</h2><ul>${list.map((tool) => {
+      const on = pinned.has(tool.id), name = esc(tool.name[lang]), flag = tool.closed ? t('closed') : tool.fresh ? t('fresh') : '';
+      return `<li data-id="${esc(tool.id)}" data-hue="${tool.hue}"><button class="tool" type="button" title="${esc(variantOf(tool).note[lang])}"><span class="tile">${icon(tool.icon, 17)}</span><span>${name}</span>${flag && !on ? `<em>${flag}</em>` : ''}</button><button class="end" type="button" aria-pressed="${on}" title="${t(on ? 'unpin' : 'pin')}" aria-label="${t(on ? 'unpin' : 'pin')}: ${name}">${icon('pin', 15)}</button></li>`;
+    }).join('')}</ul>`).join('');
+    shelf.scrollTop = top;
+  }
+  function markSide() {
+    const all = everyJob();
+    for (const el of jobsEl.querySelectorAll('.job')) el.setAttribute('aria-pressed', String(same(all[el.dataset.i].set)));
+    for (const el of toolsEl.querySelectorAll('.tool')) el.setAttribute('aria-pressed', String(open.includes(el.parentElement.dataset.id)));
+    $('keep').hidden = open.length < 2 || all.some((job) => same(job.set));
+    $('naming').hidden = true;
   }
 
-  const stacked = matchMedia('(max-width: 860px)');
-  function aim() {
-    const rtl = root.dir === 'rtl', dir = rtl ? -1 : 1, far = rtl ? innerWidth : 0;
-    const box = $('panel').getBoundingClientRect();
-    if (stacked.matches) { field.aim(far, box.top, dir); return; }
-    const item = state.items[state.sel];
-    if (!box.width || !item) { field.aim(far, innerHeight / 2, dir); return; }
-    const row = item.e.node.getBoundingClientRect();
-    field.aim(rtl ? box.left : box.right, Math.max(0, Math.min(innerHeight, row.top + row.height / 2)), dir);
+  function button(act, name, glyph, extra = '') {
+    return `<button class="act ${act} ${extra}" type="button" data-do="${act}" title="${t(name)}" aria-label="${t(name)}">${icon(glyph, 17)}</button>`;
   }
-  function fitName() {
-    const el = $('title'), name = $('name');
-    const wide = document.body.classList.contains('is-wide');
-    const cap = stacked.matches ? Math.min(60, innerWidth * 0.15) : Math.min(132, innerWidth * 0.1, innerHeight * (wide ? 0.08 : 0.14));
-    el.style.setProperty('--cap', `${cap}px`);
-    el.style.fontSize = `${cap}px`;
-    const ratio = el.clientWidth / (name.offsetWidth || 1);
-    if (ratio < 1) el.style.fontSize = `${Math.max(24, Math.floor(cap * ratio * 0.99))}px`;
+  function dress(pane) {
+    const { el, tool } = pane, name = esc(tool.name[lang]), many = tool.variants.length > 1;
+    el.setAttribute('aria-label', tool.name[lang]);
+    el.firstChild.innerHTML = `<button class="tile" type="button" data-do="first" title="${t('first')}" aria-label="${t('first')}">${icon(tool.icon, 18)}</button><h2>${name}</h2>
+      ${many ? `<div class="kinds" role="group" aria-label="${t('version')}">${tool.variants.map((v) => `<button type="button" data-v="${esc(v.id)}">${esc(v.name[lang])}</button>`).join('')}</div><select aria-label="${t('version')}">${tool.variants.map((v) => `<option value="${esc(v.id)}">${esc(v.name[lang])}</option>`).join('')}</select>` : ''}
+      <span class="gap"></span>${button('reload', 'reload', 'refresh', 'extra')}${button('copy', 'copy', 'link', 'extra')}${button('grow', solo === tool.id ? 'shrink' : 'grow', solo === tool.id ? 'shrink' : 'expand')}<a class="act" target="_blank" rel="noopener" title="${t('out')}" aria-label="${t('out')}">${icon('external', 17)}</a>${button('shut', 'shut', 'x')}`;
+    el.querySelector('.wait a').textContent = t('out');
+    if (pane.frame) pane.frame.title = tool.name[lang];
+    sync(pane);
+    status(pane, el.dataset.state);
   }
-
-  function show(e, v, now) {
-    const same = state.cur && state.cur.e === e && state.cur.v === v;
-    const moved = !state.cur || state.cur.e !== e;
-    state.cur = { e, v };
-    paintStage();
-    if (same) return;
-    root.dataset.pigment = e.pigment;
-    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--p').trim();
-    field.to(e.pigment);
-    if (moved && !state.low) {
-      const el = $('title');
-      el.getAnimations().forEach(a => a.cancel());
-      el.animate([{ opacity: 0, transform: `translateX(${root.dir === 'rtl' ? 56 : -56}px)` }, { opacity: 1, transform: 'none' }], { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 460, easing: 'cubic-bezier(0.16,1,0.3,1)' });
+  function sync(pane) {
+    const v = variantOf(pane.tool);
+    for (const b of pane.el.querySelectorAll('[data-v]')) b.setAttribute('aria-pressed', String(b.dataset.v === v.id));
+    const list = pane.el.querySelector('select');
+    if (list) list.value = v.id;
+    for (const a of pane.el.querySelectorAll('a')) a.href = v.url;
+    if (pane.src && pane.src !== v.url) mount(pane);
+  }
+  function status(pane, state) {
+    pane.el.dataset.state = state;
+    pane.el.querySelector('.wait p').textContent = t(state === 'slow' ? 'slow' : 'opening')(pane.tool.name[lang]);
+  }
+  function mount(pane) {
+    clearTimeout(pane.timer);
+    pane.frame?.remove();
+    const frame = document.createElement('iframe');
+    frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals');
+    frame.allow = 'clipboard-write; fullscreen';
+    frame.referrerPolicy = 'no-referrer';
+    frame.title = pane.tool.name[lang];
+    frame.addEventListener('load', () => {
+      if (pane.frame !== frame) return;
+      clearTimeout(pane.timer);
+      status(pane, 'ready');
+    });
+    pane.frame = frame;
+    pane.src = frame.src = variantOf(pane.tool).url;
+    status(pane, 'loading');
+    pane.timer = setTimeout(() => status(pane, 'slow'), 9000);
+    pane.el.lastChild.append(frame);
+  }
+  const watcher = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      const pane = panes.get(entry.target.dataset.id);
+      if (!entry.isIntersecting || !pane || pane.src) continue;
+      setTimeout(() => { if (!pane.src && !pane.el.hidden && pane.el.isConnected) mount(pane); }, Math.max(0, open.indexOf(pane.tool.id)) * 160);
     }
-    queuePreview(now ? 0 : 170);
-    saveSoon();
-  }
+  }, { root: mat, threshold: .15 });
 
-  function paintStage() {
-    if (!state.cur) return;
-    const { e, v } = state.cur;
-    const lang = state.lang;
-    $('name').textContent = e[lang].src;
-    fitName();
-    $('other').textContent = e[other()].src === e[lang].src ? '' : e[other()].src;
-    $('desc').textContent = lang === 'ar' ? v.dar : v.den;
-    $('url').textContent = v.url.replace(/^https?:\/\//, '').replace(/\/$/, '');
-    $('open').href = v.url;
-    waitingOpenEl.href = v.url;
-    const pinned = state.pinned.has(e.id);
-    $('pin').setAttribute('aria-pressed', String(pinned));
-    label($('pin'), t(pinned ? 'unpin' : 'pin'), `${ALT}P`);
-    $('tabs').innerHTML = e.variants.length > 1 ? e.variants.map(x => `<button type="button" class="tab" data-v="${esc(x.id)}" aria-pressed="${x === v}">${esc(x[lang])}</button>`).join('') : '';
+  function make(id) {
+    const tool = tools.get(id), el = document.createElement('section');
+    el.className = 'pane';
+    el.dataset.id = id;
+    el.dataset.hue = tool.hue;
+    el.dataset.state = 'loading';
+    el.innerHTML = `<header></header><div class="body"><div class="wait"><span class="tile">${icon(tool.icon, 30, 1.5)}</span><p></p><a target="_blank" rel="noopener"></a></div></div>`;
+    const pane = { el, tool, frame: null, src: '', timer: 0 };
+    dress(pane);
+    mat.append(el);
+    watcher.observe(el);
+    return pane;
   }
+  function discard(id) {
+    const pane = panes.get(id);
+    if (!pane) return;
+    clearTimeout(pane.timer);
+    watcher.unobserve(pane.el);
+    pane.el.remove();
+    panes.delete(id);
+  }
+  const spots = () => new Map(open.map((id) => [id, panes.get(id).el.getBoundingClientRect()]));
 
-  function chooseVariant(id) {
-    const { e } = state.cur;
-    const v = e.variants.find(x => x.id === id);
-    if (!v) return;
-    state.variants[e.id] = v.id;
-    const index = state.items.findIndex(i => i.e === e);
-    if (index >= 0) {
-      const item = state.items[index];
-      item.hint = null;
-      const q = fold(searchEl.value.trim()).text;
-      paintRow(item, index, q ? [q] : []);
-      if (index === state.sel) { e.node.classList.add('active'); e.node.setAttribute('aria-selected', 'true'); }
+  function lay(next, before = spots()) {
+    const ids = [];
+    for (const item of next) {
+      const [id, v] = String(item).split(':'), tool = tools.get(id);
+      if (!tool || ids.includes(id) || ids.length === MAX) continue;
+      if (v && pick(tool, v)) chosen[id] = v;
+      ids.push(id);
     }
-    tick();
-    show(e, v, true);
-  }
-  function cycleVariant(step) {
-    if (!state.cur) return;
-    const { e, v } = state.cur;
-    if (e.variants.length < 2) return;
-    chooseVariant(e.variants[(e.variants.indexOf(v) + step + e.variants.length) % e.variants.length].id);
-  }
-
-  const pool = new Map();
-  let previewTimer = 0;
-  function queuePreview(delay) {
-    clearTimeout(previewTimer);
-    const url = state.cur.v.url;
-    const ready = pool.get(url);
-    if (ready && ready.state === 'ready') { reveal(); return; }
-    reveal();
-    previewTimer = setTimeout(mount, delay);
-  }
-  function mount() {
-    if (!state.cur || !framesEl.clientWidth) return;
-    const url = state.cur.v.url;
-    let f = pool.get(url);
-    if (f) {
-      pool.delete(url);
-      pool.set(url, f);
-    } else {
-      const slot = document.createElement('div');
-      slot.className = 'slot';
-      const frame = document.createElement('iframe');
-      frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals');
-      frame.referrerPolicy = 'no-referrer';
-      frame.allow = 'clipboard-write';
-      frame.title = state.cur.e[state.lang].src;
-      f = { slot, frame, state: 'loading', timer: 0 };
-      pool.set(url, f);
-      frame.addEventListener('load', () => { clearTimeout(f.timer); f.state = 'ready'; reveal(); });
-      load(f, url);
-      slot.append(frame);
-      framesEl.append(slot);
-      while (pool.size > MAX_FRAMES) {
-        const [oldUrl, old] = pool.entries().next().value;
-        clearTimeout(old.timer);
-        old.slot.remove();
-        pool.delete(oldUrl);
+    open = ids;
+    if (solo) fill(null);
+    open.forEach((id, i) => {
+      const pane = panes.get(id) || make(id);
+      panes.delete(id);
+      panes.set(id, pane);
+      pane.el.hidden = false;
+      pane.el.style.order = i;
+      pane.el.classList.toggle('lead', i === 0);
+      sync(pane);
+    });
+    const parked = [...panes.keys()].filter((id) => !open.includes(id));
+    let spare = panes.size - LIVE;
+    for (const id of parked) {
+      if (spare-- > 0 || tools.get(id).group === 'play') discard(id);
+      else panes.get(id).el.hidden = true;
+    }
+    mat.dataset.n = open.length;
+    $('empty').hidden = open.length > 0;
+    if (!still.matches && !phone.matches) {
+      for (const id of open) {
+        const from = before.get(id);
+        if (!from?.width) continue;
+        const { el } = panes.get(id), to = el.getBoundingClientRect(), dx = from.left - to.left, dy = from.top - to.top;
+        if (dx || dy) el.animate([{ transform: `translate3d(${dx}px,${dy}px,0)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
       }
     }
-    reveal();
+    markSide();
+    remember();
   }
-  function load(f, url) {
-    clearTimeout(f.timer);
-    f.state = 'loading';
-    f.frame.src = url;
-    f.timer = setTimeout(() => { if (f.state === 'loading') { f.state = 'slow'; reveal(); } }, 9000);
+  function remember() {
+    saveStore();
+    savePrefs();
+    try { history.replaceState(null, '', open.length ? `#${open.map(token).join('+')}` : location.pathname + location.search); } catch {}
   }
-  function reveal() {
-    if (!state.cur) return;
-    const url = state.cur.v.url;
-    const f = pool.get(url);
-    const status = f ? f.state : 'loading';
-    for (const [u, x] of pool) x.slot.classList.toggle('on', u === url && status === 'ready');
-    sheetEl.classList.toggle('ready', status === 'ready');
-    sheetEl.classList.toggle('loading', status === 'loading');
-    $('waiting-text').textContent = t(status === 'slow' ? 'slow' : 'loading');
-    waitingOpenEl.hidden = status !== 'slow';
+  function fill(id) {
+    const was = solo;
+    solo = id;
+    mat.classList.toggle('solo', !!id);
+    for (const [key, pane] of panes) {
+      pane.el.classList.toggle('alone', key === id);
+      if (key === id || key === was) dress(pane);
+    }
   }
-  function reload() {
-    if (!state.cur) return;
-    const f = pool.get(state.cur.v.url);
-    if (f) load(f, state.cur.v.url);
-    else mount();
-    reveal();
+  function visit(id) {
+    visits[id] = (visits[id] || 0) + 1;
+    savePrefs();
   }
-  function fit() {
-    const w = framesEl.clientWidth, h = framesEl.clientHeight;
-    if (!w || !h) return;
-    const phone = state.view === 'phone';
-    const fw = phone ? 390 : Math.max(w, 1200);
-    const scale = phone ? Math.min(1, (h - 40) / 844) : w / fw;
-    const fh = phone ? 844 : h / scale;
-    const set = (k, v) => framesEl.style.setProperty(k, v);
-    set('--fw', `${fw}px`);
-    set('--fh', `${fh}px`);
-    set('--fs', scale);
-    set('--fx', phone ? `${(w - fw * scale) / 2}px` : '0px');
-    set('--fy', phone ? `${(h - fh * scale) / 2}px` : '0px');
-    framesEl.classList.toggle('phone', phone);
-    if (state.cur && !pool.has(state.cur.v.url)) queuePreview(170);
+  function show(id) {
+    const { el } = panes.get(id);
+    if (phone.matches) el.scrollIntoView({ inline: 'center', block: 'nearest', behavior: still.matches ? 'auto' : 'smooth' });
+  }
+  function add(item) {
+    const id = item.split(':')[0];
+    visit(id);
+    if (open.includes(id)) lay(open.map((x) => (x === id ? item : x)));
+    else {
+      const before = open.map(token), out = open[MAX - 1];
+      lay([...open.slice(0, MAX - 1), item]);
+      if (out) toast(t('swapped')(nameOf(out)), () => lay(before));
+    }
+    show(id);
+  }
+  function setJob(job) {
+    if (!job) return;
+    leaveSearch();
+    lay(job.set);
+    mat.scrollTo({ left: 0 });
   }
 
+  let toastTimer = 0;
+  function toast(text, undo) {
+    const el = $('toast');
+    el.textContent = text;
+    if (undo) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = t('undo');
+      b.addEventListener('click', () => { el.classList.remove('on'); undo(); });
+      el.append(b);
+    }
+    el.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('on'), undo ? 6000 : 1800);
+  }
+
+  function chrome() {
+    const dark = root.dataset.mode === 'dark', slim = body.classList.contains('slim');
+    document.querySelector('meta[name="theme-color"]').content = dark ? '#12352d' : '#dce8dd';
+    $('lang').textContent = lang === 'ar' ? 'EN' : 'ع';
+    label($('lang'), t('language'));
+    $('mode').innerHTML = icon(dark ? 'sun' : 'moon');
+    label($('mode'), t(dark ? 'light' : 'dark'));
+    $('slim').innerHTML = icon('sidebar');
+    label($('slim'), t(slim ? 'full' : 'slim'));
+    $('glass').innerHTML = icon('search');
+    $('clear').innerHTML = icon('x', 16);
+    label($('clear'), t('clear'));
+    q.placeholder = t('search')(tools.size || '');
+    q.setAttribute('aria-label', q.placeholder);
+    $('keep').textContent = t('keep');
+    $('save').textContent = t('save');
+    $('label').setAttribute('aria-label', t('name'));
+    $('sx').setAttribute('aria-label', t('width'));
+    $('sy').setAttribute('aria-label', t('height'));
+    $('empty').innerHTML = `${t('empty')}<p>${t('hint')}</p>`;
+  }
+  function setLang() {
+    lang = lang === 'ar' ? 'en' : 'ar';
+    root.lang = lang;
+    root.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    savePrefs();
+    chrome();
+    if (!tools.size) return;
+    drawJobs();
+    drawTools();
+    drawHits();
+    markSide();
+    panes.forEach(dress);
+  }
+  function setMode() {
+    root.dataset.mode = root.dataset.mode === 'dark' ? 'light' : 'dark';
+    savePrefs();
+    chrome();
+  }
+  function setSlim(on) {
+    body.classList.toggle('slim', on);
+    store.slim = on;
+    if (tools.size) saveStore();
+    chrome();
+  }
+
+  const splits = { x: { el: $('sx'), at: 56, rest: 56 }, y: { el: $('sy'), at: 50, rest: 50 } };
+  function divide(axis, value) {
+    const split = splits[axis];
+    split.at = Math.max(25, Math.min(75, value));
+    mat.style.setProperty(`--${axis}`, split.at / 100);
+    mat.style.setProperty(`--${axis}a`, `${split.at}fr`);
+    mat.style.setProperty(`--${axis}b`, `${100 - split.at}fr`);
+    split.el.setAttribute('aria-valuenow', Math.round(split.at));
+    store[axis] = split.at;
+  }
+  for (const axis of ['x', 'y']) {
+    const split = splits[axis], { el } = split;
+    let frame = 0, next = 0, active = false;
+    divide(axis, Number(store[axis]) || split.rest);
+    const stop = () => {
+      if (!active) return;
+      active = false;
+      el.classList.remove('on');
+      mat.classList.remove('dragging');
+      saveStore();
+    };
+    el.addEventListener('pointerdown', (e) => {
+      el.setPointerCapture(e.pointerId);
+      active = true;
+      el.classList.add('on');
+      mat.classList.add('dragging');
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!active) return;
+      const box = mat.getBoundingClientRect();
+      const part = axis === 'y' ? (e.clientY - box.top) / box.height : (e.clientX - box.left) / box.width;
+      next = 100 * (axis === 'x' && lang === 'ar' ? 1 - part : part);
+      frame ||= requestAnimationFrame(() => { frame = 0; divide(axis, next); });
+    });
+    el.addEventListener('pointerup', stop);
+    el.addEventListener('pointercancel', stop);
+    el.addEventListener('dblclick', () => { divide(axis, split.rest); saveStore(); });
+    el.addEventListener('keydown', (e) => {
+      const step = axis === 'y' ? { ArrowUp: -3, ArrowDown: 3 }[e.key] : { ArrowLeft: -3, ArrowRight: 3 }[e.key] * (lang === 'ar' ? -1 : 1);
+      if (!step) return;
+      e.preventDefault();
+      divide(axis, split.at + step);
+      saveStore();
+    });
+  }
+
+  mat.addEventListener('pointerdown', (e) => {
+    const head = e.target.closest('.pane > header');
+    if (!head || e.button || e.pointerType === 'touch' || open.length < 2 || solo || phone.matches || e.target.closest('a, select, button:not(.tile)')) return;
+    const el = head.parentElement, id = el.dataset.id, boxes = spots();
+    let moving = false, over = null;
+    mat.classList.add('dragging');
+    const move = (ev) => {
+      const dx = ev.clientX - e.clientX, dy = ev.clientY - e.clientY;
+      if (!moving) {
+        if (Math.hypot(dx, dy) < 6) return;
+        moving = true;
+        head.setPointerCapture(ev.pointerId);
+        el.classList.add('held');
+      }
+      el.style.transform = `translate3d(${dx}px,${dy}px,0)`;
+      let now = null;
+      for (const [key, box] of boxes) if (key !== id && ev.clientX > box.left && ev.clientX < box.right && ev.clientY > box.top && ev.clientY < box.bottom) now = key;
+      if (now === over) return;
+      if (over) panes.get(over).el.classList.remove('drop');
+      if (now) panes.get(now).el.classList.add('drop');
+      over = now;
+    };
+    const end = (ev) => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      mat.classList.remove('dragging');
+      if (over) panes.get(over)?.el.classList.remove('drop');
+      if (!moving) return;
+      const before = spots();
+      el.style.transform = '';
+      el.classList.remove('held');
+      const target = ev.type === 'pointerup' ? over : null;
+      lay(target ? open.map((x) => (x === id ? target : x === target ? id : x)) : open, before);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+  });
+
+  function choose(pane, id) {
+    chosen[pane.tool.id] = id;
+    sync(pane);
+    remember();
+  }
+  mat.addEventListener('click', async (e) => {
+    if (e.target.id === 'retry') { start(); return; }
+    const el = e.target.closest('.pane'), hit = e.target.closest('button, a');
+    if (!el || !hit) return;
+    const id = el.dataset.id, pane = panes.get(id);
+    if (hit.tagName === 'A') { visit(id); return; }
+    if (hit.dataset.v) { choose(pane, hit.dataset.v); return; }
+    const act = hit.dataset.do;
+    if (act === 'first') lay([id, ...open.filter((x) => x !== id)]);
+    if (act === 'reload') mount(pane);
+    if (act === 'grow') { fill(solo === id ? null : id); el.querySelector('.grow').focus(); }
+    if (act === 'shut') { lay(open.filter((x) => x !== id)); discard(id); }
+    if (act === 'copy') {
+      try { await navigator.clipboard.writeText(variantOf(pane.tool).url); toast(t('copied')); } catch { toast(t('noCopy')); }
+    }
+  });
+  mat.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') choose(panes.get(e.target.closest('.pane').dataset.id), e.target.value); });
+
+  jobsEl.addEventListener('click', (e) => {
+    const drop = e.target.closest('[data-drop]'), job = e.target.closest('.job');
+    if (job) setJob(everyJob()[job.dataset.i]);
+    if (!drop) return;
+    const at = Number(drop.dataset.drop), [gone] = mine.splice(at, 1);
+    const refresh = () => { saveStore(); drawJobs(); markSide(); };
+    refresh();
+    toast(t('dropped'), () => { mine.splice(at, 0, gone); refresh(); });
+  });
+  toolsEl.addEventListener('click', (e) => {
+    const id = e.target.closest('li')?.dataset.id;
+    if (!id) return;
+    if (e.target.closest('.end')) {
+      if (!pinned.delete(id)) pinned.add(id);
+      savePrefs();
+      drawTools();
+      markSide();
+      toolsEl.querySelector(`[data-id="${CSS.escape(id)}"] .end`).focus({ preventScroll: true });
+    } else if (e.target.closest('.tool')) {
+      const on = open.includes(id);
+      body.classList.remove('browsing');
+      if (on && !phone.matches) { lay(open.filter((x) => x !== id)); discard(id); } else add(token(id));
+    }
+  });
+
   const warmed = new Set();
-  let warmTimer = 0;
-  function warm(e) {
-    clearTimeout(warmTimer);
-    warmTimer = setTimeout(() => {
-      const origin = new URL(variantOf(e).url).origin;
-      if (warmed.has(origin)) return;
+  function warm(ids) {
+    for (const id of ids) {
+      if (panes.has(id)) continue;
+      const { origin } = new URL(variantOf(tools.get(id)).url);
+      if (warmed.has(origin)) continue;
       warmed.add(origin);
       const link = document.createElement('link');
       link.rel = 'preconnect';
       link.href = origin;
       document.head.append(link);
-    }, 60);
-  }
-
-  let audio = null;
-  function tick() {
-    if (!state.sound) return;
-    if (!audio) audio = new AudioContext();
-    if (audio.state === 'suspended') audio.resume();
-    const now = audio.currentTime, osc = audio.createOscillator(), gain = audio.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(420, now);
-    osc.frequency.exponentialRampToValueAtTime(180, now + 0.035);
-    gain.gain.setValueAtTime(0.045, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
-    osc.connect(gain).connect(audio.destination);
-    osc.start(now);
-    osc.stop(now + 0.05);
-  }
-
-  let toastTimer = 0;
-  function toast(text) {
-    const el = $('toast');
-    el.textContent = text;
-    el.classList.add('on');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('on'), 1700);
-  }
-  async function copy(text, done) {
-    try { await navigator.clipboard.writeText(text); toast(done); return; } catch (e) {}
-    const back = document.activeElement;
-    const area = document.createElement('textarea');
-    area.value = text;
-    area.style.cssText = 'position:fixed;opacity:0';
-    document.body.append(area);
-    area.select();
-    const ok = document.execCommand('copy');
-    area.remove();
-    if (back) back.focus();
-    toast(ok ? done : t('copyFail'));
-  }
-
-  function visited() {
-    const id = state.cur.e.id;
-    state.visits[id] = (state.visits[id] || 0) + 1;
-    save();
-  }
-  function open() {
-    if (!state.cur) return;
-    visited();
-    window.open(state.cur.v.url, '_blank', 'noopener');
-  }
-  function togglePin() {
-    if (!state.cur) return;
-    const id = state.cur.e.id;
-    if (!state.pinned.delete(id)) state.pinned.add(id);
-    save();
-    render({ keep: id });
-    paintStage();
-  }
-  function transition(change) {
-    if (document.startViewTransition && !state.low) document.startViewTransition(change);
-    else change();
-  }
-  function toggleMode() {
-    transition(() => { root.dataset.mode = root.dataset.mode === 'dark' ? 'light' : 'dark'; paintChrome(); save(); });
-  }
-  function toggleLang() {
-    transition(() => {
-      state.lang = other();
-      root.lang = state.lang;
-      root.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
-      paintChrome();
-      if (entries.length) render({ keep: state.cur && state.cur.e.id });
-      paintStage();
-      reveal();
-      save();
-    });
-  }
-  function toggleView() { state.view = state.view === 'phone' ? 'desktop' : 'phone'; fit(); paintChrome(); save(); }
-  function toggleWide() {
-    closeMenu(false);
-    document.body.classList.toggle('is-wide');
-    paintChrome();
-    fitName();
-    aim();
-    if (!document.body.classList.contains('is-wide')) focusSearch();
-  }
-  function toggleLow() { state.low = !state.low; field.setLow(state.low); save(); }
-
-  function label(el, text, key) {
-    el.setAttribute('aria-label', text);
-    el.title = key ? `${text}  ${key}` : text;
-  }
-  function paintChrome() {
-    const wide = document.body.classList.contains('is-wide');
-    const dark = root.dataset.mode === 'dark';
-    searchEl.placeholder = t('search')(entries.length || '');
-    searchEl.setAttribute('aria-label', searchEl.placeholder);
-    menuSearchEl.placeholder = t('filter');
-    menuSearchEl.setAttribute('aria-label', t('filter'));
-    menuEl.setAttribute('aria-label', t('actions'));
-    $('list').setAttribute('aria-label', t('all'));
-    $('actions-label').textContent = t('actions');
-    $('actions-key').textContent = `${MOD}K`;
-    $('open-label').textContent = t('open');
-    waitingOpenEl.textContent = t('openTab');
-    $('lang').textContent = state.lang === 'ar' ? 'EN' : 'ع';
-    label($('lang'), t('language'), `${ALT}L`);
-    $('mode').innerHTML = icon(dark ? 'sun' : 'moon');
-    label($('mode'), t(dark ? 'light' : 'dark'), `${ALT}M`);
-    $('view').innerHTML = icon(state.view === 'phone' ? 'monitor' : 'phone');
-    label($('view'), t(state.view === 'phone' ? 'desktop' : 'phone'), `${ALT}S`);
-    $('wide').innerHTML = icon(wide ? 'shrink' : 'expand');
-    label($('wide'), t(wide ? 'narrow' : 'wide'), `${ALT}F`);
-    $('reload').innerHTML = icon('refresh');
-    label($('reload'), t('reload'), `${ALT}R`);
-    $('copy').innerHTML = icon('link', 20);
-    label($('copy'), t('copy'), `${ALT}C`);
-    $('pin').innerHTML = icon('pin', 20);
-    label($('clear'), t('clear'), 'Esc');
-    paintGroups();
-  }
-  function paintGroups() {
-    const all = [{ id: 'all', ar: STR.ar.all, en: STR.en.all, icon: 'grid' }, ...groups];
-    $('groups').innerHTML = all.map(g => {
-      const name = esc(g[state.lang] || g.en || g.id);
-      return `<button type="button" class="group" data-g="${esc(g.id)}" aria-label="${name}" title="${name}" aria-pressed="${g.id === state.group}">${icon(window.LX_GROUP_ICONS[g.id] || g.icon, 17)}<span>${name}</span></button>`;
-    }).join('');
-  }
-  function setGroup(id) {
-    state.group = id;
-    paintGroups();
-    render();
-  }
-  function cycleGroup(step) {
-    const ids = ['all', ...groups.map(g => g.id)];
-    setGroup(ids[(ids.indexOf(state.group) + step + ids.length) % ids.length]);
-  }
-
-  let menuItems = [], menuSel = 0;
-  function actionList() {
-    const list = [];
-    if (state.cur) {
-      const { e } = state.cur;
-      list.push({ icon: 'external', text: t('open'), key: '↵', run: open });
-      list.push({ icon: 'link', text: t('copy'), key: `${ALT}C`, run: () => copy(state.cur.v.url, t('copied')) });
-      list.push({ icon: 'pin', text: t(state.pinned.has(e.id) ? 'unpin' : 'pin'), key: `${ALT}P`, run: togglePin });
-      if (e.variants.length > 1) list.push({ icon: 'swap', text: t('nextVersion'), key: `${ALT}V`, run: () => cycleVariant(1) });
-      if (framesEl.clientWidth) {
-        list.push({ icon: 'refresh', text: t('reload'), key: `${ALT}R`, run: reload });
-        list.push({ icon: state.view === 'phone' ? 'monitor' : 'phone', text: t(state.view === 'phone' ? 'desktop' : 'phone'), key: `${ALT}S`, run: toggleView });
-        list.push({ icon: 'expand', text: t('wide'), key: `${ALT}F`, run: toggleWide });
-      }
-      list.push(null);
-    }
-    const dark = root.dataset.mode === 'dark';
-    list.push({ icon: 'globe', text: t('language'), key: `${ALT}L`, run: toggleLang });
-    list.push({ icon: dark ? 'sun' : 'moon', text: t(dark ? 'light' : 'dark'), key: `${ALT}M`, run: toggleMode });
-    list.push({ icon: 'bolt', text: t(state.low ? 'motionOn' : 'motionOff'), run: toggleLow });
-    list.push({ icon: 'sound', text: t(state.sound ? 'soundOff' : 'soundOn'), run: () => { state.sound = !state.sound; tick(); save(); } });
-    list.push({ icon: 'database', text: t('refresh'), run: () => refresh(true) });
-    if (entries.length) list.push({ icon: 'clipboard', text: t('copyAll'), run: () => copy(entries.flatMap(e => e.variants.map(v => v.url)).join('\n'), t('copiedAll')) });
-    return list;
-  }
-  function paintMenu() {
-    const q = fold(menuSearchEl.value.trim()).text;
-    const source = actionList().filter(a => q ? a && fold(a.text).text.includes(q) : true);
-    menuItems = source.filter(Boolean);
-    menuSel = 0;
-    let i = 0;
-    menuListEl.innerHTML = source.map(a => a
-      ? `<div class="act" role="option" id="act-${i}" data-i="${i++}">${icon(a.icon)}<span dir="auto">${a.text}</span>${a.key ? `<kbd dir="ltr">${a.key}</kbd>` : ''}</div>`
-      : '<div class="act-line" role="presentation"></div>').join('') || `<div class="menu-none">${t('none')}</div>`;
-    selectAction(0);
-  }
-  function selectAction(i) {
-    menuSel = i;
-    for (const el of menuListEl.querySelectorAll('.act')) {
-      const on = Number(el.dataset.i) === i;
-      el.classList.toggle('active', on);
-      el.setAttribute('aria-selected', String(on));
-      if (on) { el.scrollIntoView({ block: 'nearest' }); menuSearchEl.setAttribute('aria-activedescendant', el.id); }
     }
   }
-  function openMenu() {
-    if (document.body.classList.contains('is-wide')) toggleWide();
-    menuSearchEl.value = '';
-    menuEl.hidden = false;
-    actionsEl.setAttribute('aria-expanded', 'true');
-    paintMenu();
-    menuSearchEl.focus({ preventScroll: true });
-  }
-  function closeMenu(refocus = true) {
-    if (menuEl.hidden) return;
-    menuEl.hidden = true;
-    actionsEl.setAttribute('aria-expanded', 'false');
-    if (refocus) focusSearch();
-  }
-  function runAction(i) {
-    const action = menuItems[i];
-    if (!action) return;
-    closeMenu();
-    action.run();
-  }
+  let warmTimer = 0;
+  shelf.addEventListener('pointerover', (e) => {
+    const job = e.target.closest('.job'), id = e.target.closest('[data-id]')?.dataset.id;
+    clearTimeout(warmTimer);
+    if (job || id) warmTimer = setTimeout(() => warm(job ? idsOf(everyJob()[job.dataset.i]?.set || []) : [id]), 60);
+  });
 
-  const canHover = matchMedia('(hover: hover)').matches;
-  function focusSearch() { if (canHover) searchEl.focus({ preventScroll: true }); }
+  $('keep').addEventListener('click', () => {
+    $('keep').hidden = true;
+    $('naming').hidden = false;
+    $('label').value = open.map(nameOf).join(' + ').slice(0, 60);
+    $('label').select();
+  });
+  $('naming').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const typed = $('label').value.trim(), auto = open.map(nameOf).join(' + ').slice(0, 60);
+    mine.push({ id: `mine-${Date.now()}`, name: typed === auto ? '' : typed, set: open.map(token) });
+    saveStore();
+    drawJobs();
+    markSide();
+    toast(t('saved'));
+  });
+  $('label').addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    e.stopPropagation();
+    markSide();
+    $('keep').focus();
+  });
 
-  searchEl.addEventListener('input', () => {
-    if (searchEl.value === '>') { searchEl.value = ''; render(); openMenu(); return; }
-    render();
+  $('lang').addEventListener('click', setLang);
+  $('mode').addEventListener('click', setMode);
+  $('slim').addEventListener('click', () => setSlim(!body.classList.contains('slim')));
+  $('clear').addEventListener('click', () => {
+    leaveSearch();
+    if (phone.matches) q.blur(); else q.focus();
   });
-  $('clear').addEventListener('click', () => { searchEl.value = ''; render(); searchEl.focus(); });
-  $('groups').addEventListener('click', ev => {
-    const b = ev.target.closest('.group');
-    if (b) { setGroup(b.dataset.g); focusSearch(); }
+  $('find').addEventListener('submit', (e) => e.preventDefault());
+  q.addEventListener('focus', () => {
+    body.classList.add('browsing');
+    if (body.classList.contains('slim')) setSlim(false);
   });
-  emptyEl.addEventListener('click', ev => {
-    if (ev.target.id === 'search-all') { setGroup('all'); focusSearch(); }
-    if (ev.target.id === 'retry') refresh(false);
+  q.addEventListener('input', drawHits);
+  q.addEventListener('keydown', (e) => {
+    if (e.isComposing) return;
+    if (e.key === 'Enter') { e.preventDefault(); take(sel, e.shiftKey); }
+    if (hits.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      e.preventDefault();
+      aim((sel + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % hits.length);
+    }
   });
-  rowsEl.addEventListener('click', ev => {
-    const n = ev.target.closest('.row');
-    if (!n) return;
-    const index = state.items.findIndex(i => i.e === n._e);
-    if (index === state.sel) open();
-    else select(index);
-    focusSearch();
+  hitsEl.addEventListener('pointermove', (e) => {
+    const row = e.target.closest('.hit');
+    if (row && Number(row.dataset.i) !== sel) aim(Number(row.dataset.i));
   });
-  rowsEl.addEventListener('pointerover', ev => { const n = ev.target.closest('.row'); if (n) warm(n._e); });
-  $('tabs').addEventListener('click', ev => { const b = ev.target.closest('.tab'); if (b) { chooseVariant(b.dataset.v); focusSearch(); } });
-  $('open').addEventListener('click', visited);
-  waitingOpenEl.addEventListener('click', visited);
-  $('pin').addEventListener('click', togglePin);
-  $('copy').addEventListener('click', () => { if (state.cur) copy(state.cur.v.url, t('copied')); });
-  $('reload').addEventListener('click', reload);
-  $('view').addEventListener('click', toggleView);
-  $('wide').addEventListener('click', toggleWide);
-  $('lang').addEventListener('click', toggleLang);
-  $('mode').addEventListener('click', toggleMode);
-  actionsEl.addEventListener('click', () => menuEl.hidden ? openMenu() : closeMenu());
-  menuSearchEl.addEventListener('input', paintMenu);
-  menuListEl.addEventListener('pointermove', ev => { const el = ev.target.closest('.act'); if (el && Number(el.dataset.i) !== menuSel) selectAction(Number(el.dataset.i)); });
-  menuListEl.addEventListener('click', ev => { const el = ev.target.closest('.act'); if (el) runAction(Number(el.dataset.i)); });
-  document.addEventListener('pointerdown', ev => { if (!menuEl.hidden && !menuEl.contains(ev.target) && !actionsEl.contains(ev.target)) closeMenu(false); });
+  hitsEl.addEventListener('click', (e) => {
+    const row = e.target.closest('.hit');
+    if (row) take(Number(row.dataset.i), e.ctrlKey || e.metaKey);
+  });
 
-  let overStage = false;
-  $('stage').addEventListener('pointerenter', () => { overStage = true; });
-  $('stage').addEventListener('pointerleave', () => { overStage = false; });
-  addEventListener('blur', () => {
-    document.body.classList.remove('alt');
-    setTimeout(() => { if (document.activeElement && document.activeElement.tagName === 'IFRAME' && !overStage) focusSearch(); }, 0);
-  });
-  addEventListener('keyup', ev => { if (ev.key === 'Alt') document.body.classList.remove('alt'); });
-
-  const ALT_KEYS = {
-    KeyC: () => { if (state.cur) copy(state.cur.v.url, t('copied')); }, KeyP: togglePin, KeyR: reload, KeyL: toggleLang, KeyM: toggleMode, KeyS: toggleView, KeyF: toggleWide
-  };
-  document.addEventListener('keydown', ev => {
-    if (ev.isComposing) return;
-    if ((ev.metaKey || ev.ctrlKey) && ev.code === 'KeyK') { ev.preventDefault(); if (menuEl.hidden) openMenu(); else closeMenu(); return; }
-    if (!menuEl.hidden) {
-      const n = menuItems.length;
-      if (ev.key === 'Escape') { ev.preventDefault(); closeMenu(); }
-      else if (ev.key === 'ArrowDown' && n) { ev.preventDefault(); selectAction((menuSel + 1) % n); }
-      else if (ev.key === 'ArrowUp' && n) { ev.preventDefault(); selectAction((menuSel - 1 + n) % n); }
-      else if (ev.key === 'Enter') { ev.preventDefault(); runAction(menuSel); }
-      else if (ev.key === 'Tab') ev.preventDefault();
+  document.addEventListener('keydown', (e) => {
+    if (e.isComposing) return;
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyK') { e.preventDefault(); q.focus(); q.select(); return; }
+    if (e.altKey && !e.ctrlKey && !e.metaKey) {
+      const digit = /^Digit([1-9])$/.exec(e.code);
+      const run = digit ? () => setJob(everyJob()[digit[1] - 1]) : { KeyL: setLang, KeyM: setMode, KeyB: () => $('slim').click() }[e.code];
+      if (run && !e.repeat) { e.preventDefault(); run(); }
       return;
     }
-    if (ev.key === 'Alt') { ev.preventDefault(); document.body.classList.add('alt'); return; }
-    if (ev.altKey && !ev.ctrlKey && !ev.metaKey) {
-      if (ev.code === 'KeyV') { ev.preventDefault(); cycleVariant(ev.shiftKey ? -1 : 1); return; }
-      if (ALT_KEYS[ev.code]) { ev.preventDefault(); if (!ev.repeat) ALT_KEYS[ev.code](); return; }
-      const digit = /^(?:Digit|Numpad)([1-9])$/.exec(ev.code);
-      if (digit && state.items[digit[1] - 1]) { ev.preventDefault(); select(digit[1] - 1); open(); return; }
-    }
-    const inSearch = document.activeElement === searchEl;
-    const free = inSearch || document.activeElement === document.body;
-    if (ev.key === 'Escape') {
-      if (document.body.classList.contains('is-wide')) toggleWide();
-      else if (searchEl.value) { searchEl.value = ''; render(); }
-      else if (state.group !== 'all') setGroup('all');
-      else if (inSearch) searchEl.blur();
+    if (e.key === 'Escape') {
+      if (q.value || body.classList.contains('browsing') && phone.matches) { leaveSearch(); if (phone.matches) q.blur(); }
+      else if (solo) fill(null);
       return;
     }
-    if (ev.key === '/' && !inSearch) { ev.preventDefault(); searchEl.focus(); return; }
-    if (!free || ev.metaKey || ev.ctrlKey) return;
-    if (ev.key === 'Tab' && inSearch) { ev.preventDefault(); cycleGroup(ev.shiftKey ? -1 : 1); return; }
-    const n = state.items.length;
-    const go = i => { ev.preventDefault(); if (n) select(i); };
-    const page = Math.max(1, Math.floor(scrollEl.clientHeight / 60) - 1);
-    if (ev.key === 'ArrowDown') go((state.sel + 1) % n);
-    else if (ev.key === 'ArrowUp') go((state.sel - 1 + n) % n);
-    else if (ev.key === 'PageDown') go(Math.min(n - 1, state.sel + page));
-    else if (ev.key === 'PageUp') go(Math.max(0, state.sel - page));
-    else if (ev.key === 'Home' && !searchEl.value) go(0);
-    else if (ev.key === 'End' && !searchEl.value) go(n - 1);
-    else if ((ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') && !searchEl.value) {
-      ev.preventDefault();
-      cycleVariant((ev.key === 'ArrowRight') === (root.dir === 'ltr') ? 1 : -1);
-    }
-    else if (ev.key === 'Enter') { ev.preventDefault(); if (n && !ev.repeat) open(); }
-    else if (!inSearch && ev.key.length === 1 && ev.key !== ' ') searchEl.focus();
+    if (e.ctrlKey || e.metaKey || e.target.matches('input, select, textarea')) return;
+    if (e.key === '/') { e.preventDefault(); q.focus(); }
+    else if (e.key.length === 1 && e.key !== ' ') q.focus();
   });
 
-  function valid(json) {
-    return json && String(json.format).startsWith('fihrist/') && Array.isArray(json.groups) && Array.isArray(json.tools);
+  const fromHash = () => { try { return decodeURIComponent(location.hash.slice(1)).split('+').filter((x) => tools.has(x.split(':')[0])); } catch { return []; } };
+  window.addEventListener('hashchange', () => { const set = fromHash(); if (set.length) lay(set); });
+
+  async function load(path) {
+    const response = await fetch(path);
+    if (!response.ok) throw new Error(`${path} ${response.status}`);
+    return response.json();
   }
-  function apply(text) {
-    const json = JSON.parse(text);
-    if (!valid(json)) throw new Error('Invalid tool list');
-    const first = !entries.length;
-    const keep = state.cur ? state.cur.e.id : prefs.last;
-    build(json);
-    rawData = text;
-    state.cur = null;
-    if (state.group !== 'all' && !groups.some(g => g.id === state.group)) state.group = 'all';
-    paintChrome();
-    const start = entries.find(e => e.id === keep) || entries.find(e => !e.closed) || entries[0];
-    if (first && start) field.start(start.pigment);
-    render({ keep: start && start.id });
-  }
-  async function refresh(announce) {
+  async function start() {
     try {
-      const res = await fetch('fihrist.json', { cache: 'no-cache' });
-      if (!res.ok) throw new Error(String(res.status));
-      const text = await res.text();
-      if (text !== rawData) apply(text);
-      try { localStorage.setItem(DATA_KEY, text); } catch (e) {}
-      if (announce) toast(t('refreshed'));
-    } catch (e) {
-      if (announce) toast(t('refreshFail'));
-      if (!entries.length) {
-        emptyEl.hidden = false;
-        emptyEl.innerHTML = `<strong>${t('failTitle')}</strong><p>${t('failHint')}</p><button type="button" id="retry">${t('retry')}</button>`;
-      }
+      const [data, list] = await Promise.all([load('fihrist.json'), load('jobs.json').catch(() => [])]);
+      build(data);
+      jobs = list.filter((job) => idsOf(job.set).length);
+      chrome();
+      drawJobs();
+      drawTools();
+      if (q.value) drawHits();
+      const linked = fromHash();
+      lay(linked.length ? linked : Array.isArray(store.open) ? store.open : jobs[0]?.set || []);
+    } catch (error) {
+      console.error(error);
+      $('empty').hidden = false;
+      $('empty').innerHTML = `${t('fail')}<p>${t('failHint')}</p><button type="button" id="retry">${t('retry')}</button>`;
     }
   }
 
-  for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = icon(el.dataset.icon, Number(el.dataset.size));
-  for (const el of document.querySelectorAll('[data-mark]')) el.innerHTML = window.LX_MARK;
-  scrollEl.addEventListener('scroll', aim, { passive: true });
-  addEventListener('resize', () => { fitName(); aim(); });
-  document.fonts.ready.then(fitName);
-  document.fonts.addEventListener('loadingdone', fitName);
-  field.setLow(state.low);
-  field.start(PIGMENTS.has(root.dataset.pigment) ? root.dataset.pigment : 'lapis');
-  paintChrome();
-  new ResizeObserver(fit).observe(framesEl);
-  try { const cached = localStorage.getItem(DATA_KEY); if (cached) apply(cached); } catch (e) {}
-  refresh(false);
-  focusSearch();
+  if (store.slim) body.classList.add('slim');
+  chrome();
+  start();
+  if (hover.matches && !phone.matches && !store.slim) q.focus({ preventScroll: true });
+  if ('serviceWorker' in navigator && window.self === window.top && location.protocol === 'https:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 })();

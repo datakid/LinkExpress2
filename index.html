@@ -1,83 +1,69 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl" data-mode="dark" data-pigment="lapis">
+<!doctype html>
+<html lang="en" dir="ltr" data-mode="dark">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1b44c8">
-<meta name="description" content="LinkExpress, a bilingual keyboard launcher with live previews.">
-<title>LinkExpress</title>
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="manifest" href="site.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&family=Reem+Kufi:wght@400..700&display=swap">
-<link rel="stylesheet" href="css/style.css">
-<script src="js/boot.js"></script>
-<script src="js/icons.js" defer></script>
-<script src="js/field.js" defer></script>
-<script src="js/app.js" defer></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#12352d">
+  <meta name="description" content="LinkBench opens the tools a job needs side by side, in Arabic and English.">
+  <title>LinkBench</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="site.webmanifest">
+  <script>
+    (() => {
+      let prefs = {};
+      try { prefs = JSON.parse(localStorage.getItem('linkexpress-prefs-v3')) || {}; } catch {}
+      const root = document.documentElement;
+      const known = prefs.mode === 'light' || prefs.mode === 'dark';
+      root.dataset.mode = known ? prefs.mode : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      root.lang = prefs.lang === 'ar' || prefs.lang === 'en' ? prefs.lang : navigator.language.startsWith('ar') ? 'ar' : 'en';
+      root.dir = root.lang === 'ar' ? 'rtl' : 'ltr';
+      if (root.lang === 'ar') {
+        const font = document.createElement('link');
+        Object.assign(font, { rel: 'preload', as: 'font', type: 'font/woff2', crossOrigin: '', href: 'fonts/arabic.woff2' });
+        document.head.append(font);
+      }
+      window.LB_PREFS = prefs;
+    })();
+  </script>
+  <link rel="preload" href="fonts/latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fihrist.json" as="fetch" crossorigin>
+  <link rel="preload" href="jobs.json" as="fetch" crossorigin>
+  <link rel="stylesheet" href="css/bench.css">
+  <script src="js/icons.js" defer></script>
+  <script src="js/app.js" defer></script>
 </head>
 <body>
-<canvas id="field" aria-hidden="true"></canvas>
-
-<main class="shell">
-  <section class="panel" id="panel" aria-label="Launcher">
-    <div class="search">
-      <span class="search-mark" data-mark></span>
-      <input id="search" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="true" aria-controls="list" aria-autocomplete="list">
-      <button class="clear" id="clear" type="button" data-icon="x" data-size="15" hidden></button>
-    </div>
-    <div class="groups" id="groups" role="group"></div>
-    <div class="scroll" id="scroll">
-      <div class="list" id="list" role="listbox">
-        <div class="pill" id="pill" aria-hidden="true"></div>
-        <div id="rows" role="presentation"></div>
-      </div>
-      <div class="empty" id="empty" role="status" hidden></div>
-    </div>
-    <footer class="bar">
-      <span class="brand" id="brand">LinkExpress</span>
-      <button class="icon-btn lang" id="lang" type="button"></button>
-      <button class="icon-btn" id="mode" type="button"></button>
-      <button class="actions-btn" id="actions" type="button" aria-haspopup="dialog" aria-expanded="false"><span id="actions-label"></span><kbd id="actions-key"></kbd></button>
-    </footer>
-    <div class="menu" id="menu" role="dialog" hidden>
-      <div class="menu-list" id="menu-list" role="listbox"></div>
-      <input class="menu-search" id="menu-search" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="menu-list">
-    </div>
-  </section>
-
-  <section class="stage" id="stage" aria-label="Preview">
-    <header class="head">
-      <h1 class="title" id="title"><span id="name"></span></h1>
-      <p class="about"><b id="other" dir="auto"></b><span id="desc"></span></p>
-      <div class="head-actions">
-        <button class="ink-btn" id="pin" type="button"></button>
-        <button class="ink-btn" id="copy" type="button"></button>
-        <a class="open" id="open" target="_blank" rel="noopener" href="#"><span id="open-label"></span><kbd>↵</kbd></a>
+  <aside id="side">
+    <header class="brand">
+      <svg viewBox="0 0 38 38" aria-hidden="true"><rect width="20" height="38" rx="4"/><rect x="24" width="14" height="17" rx="4"/><rect x="24" y="21" width="14" height="17" rx="4"/></svg>
+      <h1>LinkBench</h1>
+      <div class="controls">
+        <button id="lang" type="button"></button>
+        <button id="mode" type="button"></button>
+        <button id="slim" type="button"></button>
       </div>
     </header>
-    <div class="sheet" id="sheet">
-      <div class="sheet-bar">
-        <div class="tabs" id="tabs" role="group"></div>
-        <span class="url" id="url" dir="ltr"></span>
-        <div class="tools">
-          <button class="icon-btn" id="view" type="button"></button>
-          <button class="icon-btn" id="reload" type="button"></button>
-          <button class="icon-btn" id="wide" type="button"></button>
-        </div>
-        <i class="progress"></i>
-      </div>
-      <div class="frames" id="frames">
-        <div class="waiting" id="waiting">
-          <span class="waiting-mark" data-mark></span>
-          <p id="waiting-text" role="status"></p>
-          <a class="open" id="waiting-open" target="_blank" rel="noopener" href="#" hidden></a>
-        </div>
-      </div>
+    <form id="find" role="search">
+      <span id="glass"></span>
+      <input id="q" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hits">
+      <button id="clear" type="button"></button>
+    </form>
+    <div id="hits" role="listbox" hidden></div>
+    <div id="shelf">
+      <ul id="jobs"></ul>
+      <button id="keep" type="button" hidden></button>
+      <form id="naming" hidden>
+        <input id="label" type="text" autocomplete="off" maxlength="60">
+        <button id="save" type="submit"></button>
+      </form>
+      <nav id="tools"></nav>
     </div>
-  </section>
-</main>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </aside>
+  <main id="mat" data-n="0">
+    <div id="empty" hidden></div>
+    <div id="sx" class="split" role="separator" aria-orientation="vertical" aria-valuemin="25" aria-valuemax="75" tabindex="0"></div>
+    <div id="sy" class="split" role="separator" aria-orientation="horizontal" aria-valuemin="25" aria-valuemax="75" tabindex="0"></div>
+  </main>
+  <div id="toast" role="status"></div>
 </body>
 </html>
