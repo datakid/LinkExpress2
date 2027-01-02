@@ -1,4 +1,4 @@
-const CACHE = 'linkbench-1';
+const CACHE = 'linkbench-2';
 const SHELL = ['./', 'css/bench.css', 'js/icons.js', 'js/app.js', 'fihrist.json', 'jobs.json', 'fonts/latin.woff2', 'fonts/arabic.woff2', 'favicon.svg', 'site.webmanifest'].map((path) => new URL(path, self.registration.scope).href);
 
 async function pull(cache, url) {

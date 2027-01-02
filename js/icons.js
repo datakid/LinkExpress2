@@ -72,7 +72,7 @@ window.LX_ICONS = {
 };
 
 window.LX_TOOL_ICONS = {
-  'ledger-form': 'briefcase', 'parser': 'eye', 'workspace': 'pills', 'drug-list': 'list', 'paid-calculator': 'coins', 'protocols': 'folder', 'index-builder': 'book', 'dafter': 'notebook',
+  'ledger-form': 'briefcase', 'decant': 'database', 'seam': 'folder', 'parser': 'eye', 'workspace': 'pills', 'drug-list': 'list', 'paid-calculator': 'coins', 'protocols': 'folder', 'index-builder': 'book', 'dafter': 'notebook',
   'id-dates': 'idCard', 'roi': 'chart', 'survival-mirror': 'heart', 'qisma-mizan': 'scale', 'solver': 'sigma', 'pattern-recognition': 'scan', 'plan-maker': 'calendar', 'mishwar': 'calendarFast',
   'criteria-builder': 'sliders', 'tacit': 'command', 'harvest-studio': 'palette', 'power-query-manager': 'table', 'randomizer': 'dice',
   'typing-practice': 'keyboard', 'platen': 'code', 'reaction-time': 'timer',

@@ -30,7 +30,7 @@ Keys do not reach LinkBench while the cursor is inside an embedded tool.
 
 ## Data
 
-- `fihrist.json`: every tool, version and link. Unmodified copy from the repository, revision 20
+- `fihrist.json`: every tool, version and link. Unmodified copy from the repository, revision 27
 - `jobs.json`: the starting jobs. Each `set` lists tool ids, optionally with a version, such as `drug-list:full`
 - `js/icons.js`: icons, unmodified from the repository
 
